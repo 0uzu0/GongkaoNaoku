@@ -1,14 +1,10 @@
 name: kaogong-naoku
 
+# NAS 只拉取 GitHub Actions 在 GitHub 上构建并发布的镜像，不在本机构建。
 services:
   kaogong:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        # 默认官方 Python 3.12；拉不动时可配加速地址，见 .env.example
-        PYTHON_IMAGE: "${PYTHON_IMAGE:-python:3.12-slim-bookworm}"
-    image: kaogong-naoku:nas
+    # 默认跟随 master 最新构建；可在 .env 用 KAOGONG_IMAGE 固定为某个 sha-<完整提交> 标签回滚。
+    image: "${KAOGONG_IMAGE:-ghcr.io/0uzu0/gongkaonaoku:latest}"
     container_name: kaogong-naoku
     restart: unless-stopped
     ports:

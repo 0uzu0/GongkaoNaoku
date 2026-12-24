@@ -1,10 +1,10 @@
-# 考公脑库 · NAS 容器镜像（绿联 DXP4800 Plus / UGOS Pro，x86_64）
+# 考公脑库 · NAS 容器镜像（由 GitHub Actions 构建并推送 GHCR；NAS 只负责拉取）
 #
 # 构建阶段：用仓库自带的分卷合并出纯题库 kaogong.db。
 # 运行阶段：只保留运行所需文件 + 题库 + 图片；账号/学习记录在 /data 命名卷。
 # 本地运行方式不变；容器内以非 root 运行，根文件系统只读。
 
-# 基础镜像可经 .env 的 PYTHON_IMAGE 指向 NAS 上已配置的镜像加速地址
+# 基础镜像仅在 GitHub Actions 构建时使用；需要换源时可在工作流加 build-args，无需 NAS 配置。
 ARG PYTHON_IMAGE=python:3.12-slim-bookworm
 
 FROM ${PYTHON_IMAGE} AS builder

@@ -1,5 +1,6 @@
 # 版本控制、本机配置、本机 Python 缓存
 .git
+.github
 .gitignore
 .dockerignore
 .env

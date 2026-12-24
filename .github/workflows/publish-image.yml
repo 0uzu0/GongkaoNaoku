@@ -1,0 +1,78 @@
+name: 构建并发布 NAS 镜像
+
+# 代码、题库分卷或运行时资源变化时，由 GitHub 托管机完成耗资源的合并与镜像构建。
+# NAS 不再构建镜像，只从 GHCR 拉取这里产出的预构建镜像。
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'server.py'
+      - 'sm2.py'
+      - 'migrate_v2.py'
+      - 'assemble_db.py'
+      - 'kaogong.db.part-*'
+      - '90-图片/**'
+      - 'static/**'
+      - 'ops/**'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - '.github/workflows/publish-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+  # GHCR 镜像名必须为小写；仓库改名后同步修改这里和 docker-compose.yml 的默认镜像。
+  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/gongkaonaoku
+
+jobs:
+  build-and-push:
+    name: 构建 linux/amd64 镜像并推送 GHCR
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: 检出源码与题库分卷
+        uses: actions/checkout@v7.0.1
+
+      - name: 配置 Docker Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      - name: 登录 GitHub Container Registry
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 生成镜像标签与 OCI 元数据
+        id: meta
+        uses: docker/metadata-action@v6.2.0
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=ref,event=branch
+            type=sha,format=long,prefix=sha-
+          labels: |
+            org.opencontainers.image.title=考公脑库 NAS 镜像
+            org.opencontainers.image.description=单容器考公刷题与间隔重复服务（内置只读题库）
+
+      - name: 构建并推送镜像
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=kaogong-naoku
+          cache-to: type=gha,mode=max,scope=kaogong-naoku

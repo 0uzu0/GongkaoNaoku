@@ -8,6 +8,7 @@
 不是题库浏览器，是间隔重复引擎——学过的题，会在你刚好要忘的那一刻回来找你。
 
 [![在线体验](https://img.shields.io/badge/🚀_在线体验_·_仅供演示-2EA043?style=for-the-badge)](https://a2de5e308362285fb.app.workbuddy.host/?sharecode=L6KYSY4M23)
+[![构建并发布 NAS 镜像](https://github.com/0uzu0/GongkaoNaoku/actions/workflows/publish-image.yml/badge.svg?branch=master)](https://github.com/0uzu0/GongkaoNaoku/actions/workflows/publish-image.yml)
 
 ![Python](https://img.shields.io/badge/Python-3.8+-3776AB?logo=python&logoColor=white)
 ![依赖](https://img.shields.io/badge/依赖-零第三方库-brightgreen)
@@ -316,8 +317,9 @@ GongkaoNaoku/
 ├─ start.sh               Linux / macOS 启动脚本
 ├─ 启动考公系统.bat         Windows 一键启动
 ├─ 重新导入题库.bat         题库更新后增量导入
-├─ Dockerfile             NAS 容器镜像（自动合并分卷、非 root、只读应用层）
-├─ docker-compose.yml     NAS 单服务编排（用户库放命名卷，重建不丢进度）
+├─ .github/workflows/publish-image.yml  GitHub Actions：构建 linux/amd64 镜像并推 GHCR
+├─ Dockerfile             预构建镜像定义（GitHub Actions 合并分卷、非 root、只读应用层）
+├─ docker-compose.yml     NAS 单服务编排（拉取 GHCR 镜像，用户库放命名卷，重建不丢进度）
 ├─ .dockerignore / .env.example
 ├─ deploy/backup-users.sh NAS 在线备份用户库
 └─ static/                 前端 SPA
@@ -327,7 +329,7 @@ GongkaoNaoku/
    └─ sw.js               缓存自愈 Service Worker
 ```
 
-运行期/本机生成（**不入版本库**）：`users.db`（用户库：账号/做题记录/收藏/笔记，首次启动自动生成；默认在程序目录，设置 `KAOGONG_DATA_DIR` 可外置，NAS 容器放在 `/data` 命名卷）、`kaogong.db`（由分卷合并生成，NAS 在镜像构建阶段生成）、`kaogong.db.bak-*`（拆分迁移前的自动备份）、`__pycache__/`、`*.log`、`.env`、`backups/`。
+运行期/本机生成（**不入版本库**）：`users.db`（用户库：账号/做题记录/收藏/笔记，首次启动自动生成；默认在程序目录，设置 `KAOGONG_DATA_DIR` 可外置，NAS 容器放在 `/data` 命名卷）、`kaogong.db`（由分卷合并生成；本地运行用 `assemble_db.py`，NAS 则在 GitHub Actions 构建镜像时生成并随镜像发布）、`kaogong.db.bak-*`（拆分迁移前的自动备份）、`__pycache__/`、`*.log`、`.env`、`backups/`。
 
 ---
 
@@ -409,29 +411,38 @@ OPS_TOKEN="改成你自己的至少16位随机串" python3 server.py
 
 ## 部署到 NAS（绿联 4800P）
 
-面向 **绿联 DXP4800 Plus（UGOS Pro，x86_64）** 的常驻部署：在 NAS 上 `git clone`（或上传项目）后运行一条 `sudo docker compose up -d --build` 即可。不用在 NAS 上安装 Python、手工合并题库或另装数据库。
+面向 **绿联 DXP4800 Plus（UGOS Pro，x86_64）** 的常驻部署：**GitHub Actions 在云端构建镜像并推送到 GHCR，NAS 只拉取现成镜像运行**。NAS 不再克隆整套题库、安装 Python、合并分卷或本地构建镜像。
 
-- **应用与题库只读**：镜像构建时自动合并五个 `kaogong.db.part-*` 分卷，题库、配图和前端代码封装在只读镜像层；容器以非 root UID 10001 运行。
+- **云端构建、NAS 拉取**：向 GitHub 的 `master` 推送运行时代码、题库分卷或配图等变更后，[发布流水线](.github/workflows/publish-image.yml)自动合并题库、构建 `linux/amd64` 镜像并推送到 `ghcr.io/0uzu0/gongkaonaoku`（`latest`、`master`、`sha-<完整提交>`）；也可在 Actions 页面手动触发。
+- **应用与题库只读**：题库、配图和前端代码在 GitHub Actions 构建时封装进镜像，NAS 只需拉取运行层；容器以非 root UID 10001 运行，根文件系统只读。
 - **学习数据独立持久化**：账号、错题、收藏、笔记和复习排程只写入命名卷 `kaogong-users-data` 的 `/data/users.db`；重启、重建容器、升级题库不会重置进度。
 - **运维有备份可恢复**：`sudo sh deploy/backup-users.sh` 在线导出一致性快照并做完整性检查；不要用 `docker compose down -v` 或删除该卷。
 - **默认只作局域网 HTTP**：公网或不可信网络访问需走 VPN，或用 HTTPS 反向代理；不要把 8300、SSH 或 Docker 管理口直接映射公网。
 
-最短路径（SSH 登录 NAS 后）：
+最短路径（SSH 登录 NAS 后；NAS 不需要 Git、源码、题库分卷或本地构建，只下载 3 个小型部署文件）：
 
 ```bash
-cd /volume1/docker
-git clone https://gitee.com/jangviktor/GongkaoNaoku.git kaogong-naoku
-cd kaogong-naoku
-sudo docker compose up -d --build
+sudo mkdir -p /volume1/docker/kaogong-naoku/deploy
+sudo chown -R "$(id -u):$(id -g)" /volume1/docker/kaogong-naoku
+cd /volume1/docker/kaogong-naoku
+base=https://raw.githubusercontent.com/0uzu0/GongkaoNaoku/master
+curl -fsSL "$base/docker-compose.yml" -o docker-compose.yml
+curl -fsSL "$base/.env.example" -o .env.example
+curl -fsSL "$base/deploy/backup-users.sh" -o deploy/backup-users.sh
+cp .env.example .env
+sudo docker compose pull                       # 从 GHCR 拉取 GitHub 构建好的镜像
+sudo docker compose up -d
 sudo docker compose ps                         # 等 STATUS 显示 healthy
 
 # 日常备份用户库
 sudo sh deploy/backup-users.sh
 ```
 
-> 若远端仓库尚未包含本方案的新增文件，请先把改动提交推送，或直接把含 `Dockerfile` 的整个项目文件夹上传到 NAS；只克隆旧版本会缺少 `Dockerfile`。路径、端口、NAS 账号按实际替换。
+> **GHCR 访问权限**：镜像包设为 Public 时可直接匿名拉取；若包是 Private，先在 NAS 执行 `printf '%s' '只读PAT' | sudo docker login ghcr.io -u 0uzu0 --password-stdin`（经典 PAT 只需 `read:packages`，不要给写权限或把 PAT 写进 `.env` / Compose）。仓库公开不等于镜像包自动公开，首次构建后请在 GitHub 的 Packages 设置中确认可见性。路径、端口、NAS 账号按实际替换。
 
-**完整方案**（架构与数据边界、前置检查、逐条部署命令、首次验收、在线备份与恢复、升级回退、HTTPS/VPN 安全边界、排障速查）见 [docs/NAS部署-绿联4800P.md](docs/NAS部署-绿联4800P.md)。
+**更新与回滚**：运行时代码/题库由 GitHub Actions 更新镜像，NAS 上先备份，再执行 `sudo docker compose pull`、`sudo docker compose up -d` 即可；若发布说明要求调整 Compose 或 `.env.example`，按文档先更新部署文件。回滚可在 `.env` 用 `KAOGONG_IMAGE=ghcr.io/0uzu0/gongkaonaoku:sha-<完整提交>` 固定旧镜像。用户库仍在同一命名卷，换镜像不会清学习进度；涉及数据库结构迁移时先恢复升级前备份。
+
+**完整方案**（云端构建链路、镜像可见性/登录、轻量部署、在线备份与恢复、升级回退、HTTPS/VPN 安全边界、排障速查）见 [docs/NAS部署-绿联4800P.md](docs/NAS部署-绿联4800P.md)。
 
 ---
 
