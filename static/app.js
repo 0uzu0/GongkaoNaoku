@@ -4,7 +4,7 @@
    旧版页面被浏览器 / CDN 边缘节点用 max-age=86400 强缓存，导致"改了代码但打开还是旧界面"。
    这里让脚本核对页面里的版本标记：不一致就一次性跳到带版本号的新地址，
    绕过浏览器与边缘节点的两层缓存。kg_healed 防止极端情况下死循环。 */
-const APP_VER = '20261213g';
+const APP_VER = '20261224e';
 let HEALING = false;
 (function selfHeal() {
   try {
@@ -86,6 +86,239 @@ const esc = (s) => (s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 const app = document.getElementById('app');
 let BOOT = null;
 
+/* ---------- 可靠保存：作答/自评持久化待同步队列 ----------
+   先把待提交记录写入 localStorage，再向 NAS 提交；只有服务端明确确认 ok 才出队。
+   断网、服务异常或页面被关闭都不丢待提交记录。服务端 answer/grade 按 attempt_key 幂等，
+   重试安全；重试仍不确定时查询 /api/save_status，已提交就不再重复计算 SRS。 */
+const OUTBOX_KEY = 'kg_outbox_v1';
+let OUTBOX = (() => {
+  try { const a = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); return Array.isArray(a) ? a : []; }
+  catch (e) { return []; }
+})();
+let _flushingOutbox = false, _outboxRun = null, _outboxAgain = false, _lastSyncError = '', _syncSavedTimer = null, _syncWatch = false;
+let _outboxRetryTimer = null, _outboxRetryDelay = 5000;
+
+function outboxUid() { return (ME && ME.id != null) ? String(ME.id) : ''; }
+function saveOutbox() {
+  try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(OUTBOX)); return true; }
+  catch (e) { return false; }
+}
+function outboxEntry(key) { return OUTBOX.find(x => x.key === key) || null; }
+function pendingOutbox(uid) {
+  uid = uid === undefined ? outboxUid() : String(uid);
+  return OUTBOX.filter(e => e.uid === uid && (!e.answered || e.grade != null));
+}
+function pendingOutboxCount() { return pendingOutbox().length; }
+function clearOutboxFor(uid) {
+  OUTBOX = OUTBOX.filter(e => e.uid !== String(uid));
+  saveOutbox();
+  renderSyncStatus();
+}
+function enqueueAttempt(key, qid, choice, timeout) {
+  if (!outboxUid()) return null;
+  let e = outboxEntry(key);
+  if (!e) {
+    e = { key, uid: outboxUid(), qid, choice: choice || '', timeout: timeout ? 1 : 0,
+      answered: false, grade: null, correct: null, created: Date.now() };
+    OUTBOX.push(e);
+  }
+  if (!saveOutbox()) toast('本机暂存空间不可用，请保持页面打开直到同步完成', 'error');
+  renderSyncStatus();
+  return e;
+}
+function queueGrade(key, grade) {
+  const e = outboxEntry(key);
+  if (!e || e.uid !== outboxUid()) return false;
+  if (e.grade == null) e.grade = grade;
+  saveOutbox();
+  renderSyncStatus();
+  return true;
+}
+function removeOutboxEntry(key) {
+  OUTBOX = OUTBOX.filter(e => e.key !== key);
+  saveOutbox();
+}
+function resetOutboxBackoff() {
+  clearTimeout(_outboxRetryTimer); _outboxRetryTimer = null; _outboxRetryDelay = 5000;
+}
+function scheduleOutboxRetry() {
+  if (_outboxRetryTimer || !pendingOutboxCount()) return;
+  _outboxRetryTimer = setTimeout(() => {
+    _outboxRetryTimer = null;
+    if (pendingOutboxCount()) flushOutbox();
+  }, _outboxRetryDelay);
+  _outboxRetryDelay = Math.min(_outboxRetryDelay * 2, 60000);
+}
+function syncErrorText(err) {
+  if (err && err.auth) return '登录已失效，请重新登录后重试';
+  if (navigator.onLine === false) return '当前离线，联网后会自动重试';
+  if (err && err.message) return err.message;
+  return '网络暂不可用，稍后会自动重试';
+}
+function renderSyncStatus(saved) {
+  const el = document.getElementById('sync-status');
+  const note = document.getElementById('finish-sync-note');
+  const n = pendingOutboxCount();
+  if (note) {
+    note.hidden = !n;
+    note.textContent = n ? `还有 ${n} 条作答等待同步到账号；记录已暂存在本机，请保持联网或点击状态栏重试。` : '';
+  }
+  if (!el) return;
+  clearTimeout(_syncSavedTimer);
+  if (!n) {
+    if (saved) {
+      el.hidden = false; el.className = 'sync-status saved';
+      el.innerHTML = `<button type="button" aria-label="已同步到账号">✓ 已同步到账号</button>`;
+      _syncSavedTimer = setTimeout(() => { if (!pendingOutboxCount()) el.hidden = true; }, 2600);
+    } else { el.hidden = true; el.className = 'sync-status'; el.innerHTML = ''; }
+    return;
+  }
+  el.hidden = false;
+  el.className = 'sync-status show' + (_flushingOutbox ? ' syncing' : (_lastSyncError ? ' err' : ''));
+  const detail = _flushingOutbox ? '正在保存…' : (_lastSyncError ? syncErrorText({ message: _lastSyncError, auth: /登录/.test(_lastSyncError) }) : '点击重试');
+  el.innerHTML = `<button type="button" aria-label="待同步 ${n} 条，${detail}"><b>${n}</b>条待同步 · ${detail}</button>`;
+  el.querySelector('button').onclick = () => { _lastSyncError = ''; resetOutboxBackoff(); flushOutbox(); };
+}
+async function postStrict(p, body, timeoutMs) {
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs || 12000) : null;
+  let r;
+  try {
+    r = await authFetch(p, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {}), signal: ctl ? ctl.signal : undefined,
+    });
+  } catch (err) {
+    const e = new Error(err && err.name === 'AbortError'
+      ? '保存请求超时，稍后会自动重试' : '网络暂不可用，稍后会自动重试');
+    e.network = true; throw e;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  if (r.status === 401) {
+    onExpired();
+    const e = new Error('登录已失效'); e.auth = true; e.status = 401; throw e;
+  }
+  let d = null;
+  try { d = await r.json(); } catch (e) { }
+  if (!r.ok || !d || d.ok !== true) {
+    const e = new Error((d && d.error) || ('保存服务异常（HTTP ' + r.status + '）'));
+    e.status = r.status; throw e;
+  }
+  return d;
+}
+function notifyGradeResult(res) {
+  if (!res || res.duplicate) return;   // 网络重试命中幂等结果时不重复提示
+  if (res.day_dup && res.srs_applied && res.correct === 0) {
+    toast('本次答错已重置复习', 'error');
+  } else if (res.day_dup && !res.srs_applied) {
+    toast('今日已计入 SRS，本次仅记录作答、不重复推进', 'success');
+  }
+}
+function flushOutbox() {
+  if (_outboxRun) { _outboxAgain = true; return _outboxRun; }
+  clearTimeout(_outboxRetryTimer); _outboxRetryTimer = null;
+  const p = (async () => {
+    let result = false;
+    try {
+      do { _outboxAgain = false; result = await runOutboxFlush(); } while (_outboxAgain);
+      return result;
+    } finally { if (_outboxRun === p) _outboxRun = null; }
+  })();
+  _outboxRun = p;
+  return p;
+}
+async function runOutboxFlush() {
+  if (!ME || !tok() || !outboxUid()) { renderSyncStatus(); return false; }
+  if (!pendingOutboxCount()) { resetOutboxBackoff(); renderSyncStatus(); return true; }
+  if (navigator.onLine === false) {
+    _lastSyncError = '当前离线，联网后会自动重试';
+    renderSyncStatus(); scheduleOutboxRetry(); return false;
+  }
+  clearTimeout(_outboxRetryTimer); _outboxRetryTimer = null;
+  _flushingOutbox = true; _lastSyncError = ''; renderSyncStatus();
+  let progressed = false, failed = false, saved = false;
+  try {
+    while (true) {
+      const e = pendingOutbox()[0];
+      if (!e) break;
+      if (!e.answered) {
+        try {
+          const res = await postStrict('/api/answer', { id: e.qid, choice: e.choice || '', attempt_key: e.key, timeout: e.timeout ? 1 : 0 });
+          e.answered = true; e.correct = (typeof res.correct === 'number') ? res.correct : null;
+          saveOutbox(); progressed = true; renderSyncStatus();
+          reconcilePendingTally(e);
+        } catch (err) {
+          failed = true; _lastSyncError = syncErrorText(err); break;
+        }
+      }
+      if (e.grade != null) {
+        try {
+          const res = await postStrict('/api/grade', { id: e.qid, grade: e.grade, choice: e.choice || '', timeout: e.timeout ? 1 : 0, attempt_key: e.key });
+          reconcilePendingTally(e);
+          removeOutboxEntry(e.key); progressed = true; saved = true;
+          notifyGradeResult(res); renderSyncStatus();
+        } catch (err) {
+          // 请求可能已在服务端提交但响应丢失：先查最终状态，确认后再出队。
+          let confirmed = null, statusInfo = null;
+          if (!err.auth) {
+            try {
+              const st = await postStrict('/api/save_status', { attempt_key: e.key }, 5000);
+              statusInfo = st;
+              if (st.graded === true) confirmed = st;
+            } catch (e2) { }
+          }
+          if (confirmed) {
+            removeOutboxEntry(e.key); progressed = true; saved = true; _lastSyncError = '';
+            renderSyncStatus();
+          } else if (statusInfo && statusInfo.found === false && e.answered) {
+            // 旧版曾把未确认的作答标成已提交；服务端没有该作答时退回先补交 answer。
+            e.answered = false; saveOutbox(); progressed = true;
+            continue;
+          } else {
+            failed = true; _lastSyncError = syncErrorText(err); break;
+          }
+        }
+      }
+    }
+  } finally {
+    _flushingOutbox = false;
+  }
+  if (progressed) refreshSide(null, true);
+  if (!failed && !pendingOutboxCount()) {
+    _lastSyncError = '';
+    resetOutboxBackoff();
+    renderSyncStatus(saved || progressed);
+  } else {
+    scheduleOutboxRetry();
+    renderSyncStatus();
+  }
+  return !failed && !pendingOutboxCount();
+}
+// 离线作答时本地拿不到答案，不能把未知结果直接计成错题。等服务端确认后，
+// 再把本轮 tally 中对应的“待确认”项落到对/错，并同步页头与完成页。
+function reconcilePendingTally(e) {
+  const S = state.session;
+  if (!S || !e || typeof e.correct !== 'number' || !Array.isArray(S.pendingKeys) || !S.pendingKeys.includes(e.key)) return;
+  S.pendingKeys = S.pendingKeys.filter(k => k !== e.key);
+  S.tally.pending = Math.max(0, (S.tally.pending || 0) - 1);
+  if (e.correct === 1) S.tally.right++; else S.tally.wrong++;
+  const pr = document.getElementById('pp-right'), pw = document.getElementById('pp-wrong'), pp = document.getElementById('pp-pending');
+  if (pr) pr.textContent = S.tally.right;
+  if (pw) pw.textContent = S.tally.wrong;
+  if (pp) pp.textContent = S.tally.pending ? ` · 待确认 ${S.tally.pending}` : '';
+  const ft = document.getElementById('finish-tally');
+  if (ft) ft.innerHTML = `本轮练习 ${S.tally.done} 题 · 对 ${S.tally.right} · 错 ${S.tally.wrong}${S.tally.pending ? ` · 待确认 ${S.tally.pending}` : ''}`;
+  saveSession();
+}
+function initOutboxSync() {
+  if (_syncWatch) return;
+  _syncWatch = true;
+  window.addEventListener('online', () => { _lastSyncError = ''; resetOutboxBackoff(); flushOutbox(); });
+  window.addEventListener('focus', () => { if (pendingOutboxCount()) { resetOutboxBackoff(); flushOutbox(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && pendingOutboxCount()) { resetOutboxBackoff(); flushOutbox(); } });
+}
+
 const state = { session: null, exam: null };
 
 /* ---------- 功能2：限时模式配置 ---------- */
@@ -140,6 +373,7 @@ function saveSession() {
       phase: S.phase || 'question', chosen: S.chosen || null,
       full: S.full || null, attemptKey: S.attemptKey || null,
       correct: S.correct, counted: !!S.counted, countedKey: S.countedKey || null,
+      pendingKeys: S.pendingKeys || [],
       times: S.times || [], timeoutN: S.timeoutN || 0,
       marked: S.marked ? Array.from(S.marked) : [],
     }));
@@ -179,12 +413,19 @@ function resumeSession() {
     phase: o.phase || 'question', chosen: o.chosen || null, full: o.full || null,
     attemptKey: o.attemptKey || null,
     correct: o.correct, counted: !!o.counted, countedKey: o.countedKey || null, recallCard: null,
+    pendingKeys: Array.isArray(o.pendingKeys) ? o.pendingKeys : [],
     tally: o.tally || { done: 0, right: 0, wrong: 0 },
     times: o.times || [], timeoutN: o.timeoutN || 0,
     marked: new Set(o.marked || []),
     limitOn: !!(o.cfg && o.cfg.limitOn), limits: (o.cfg && o.cfg.limits) || loadLimits(),
     ids: (o.cfg && o.cfg.ids) || null, startTs: o.savedAt || Date.now(), qStart: Date.now(),
   };
+  // 刷新后会话可能晚于后台同步加载：补认本机 outbox 里已经由服务端确认的作答，
+  // 避免页头一直停留在“待确认”。确认结果在出队前已写入 e.correct。
+  (state.session.pendingKeys || []).slice().forEach(k => {
+    const e = outboxEntry(k);
+    if (e && e.answered && typeof e.correct === 'number') reconcilePendingTally(e);
+  });
   renderCard(true);   // preserve：保留恢复的作答态，不重置为 question
 }
 /* 第 15 条：标题展示层兜底——残缺/乱码标题不出库、只在显示时兜底文案。
@@ -215,8 +456,8 @@ function resumeAgo(ts) {
   if (!ts) return '—';
   const sec = Math.floor((Date.now() - ts) / 1000);
   if (sec < 60) return '刚刚';
-  if (sec < 3600) return Math.floor(sec / 60) + ' 分钟前';
-  if (sec < 86400) return Math.floor(sec / 3600) + ' 小时前';
+  if (sec < 3600) return Math.floor(sec / 60) + '分钟前';
+  if (sec < 86400) return Math.floor(sec / 3600) + '小时前';
   const d = new Date(ts);
   const p = n => String(n).padStart(2, '0');
   return `${d.getMonth() + 1}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
@@ -346,9 +587,11 @@ window.addEventListener('hashchange', nav);
 /* 关标签/刷新时提示（浏览器原生能力，只在考试进行中挂上） */
 window.addEventListener('beforeunload', e => {
   const E = state.exam;
-  if (E && !E.submitted && E.items && E.items.length) {
+  const pending = pendingOutboxCount();
+  if (pending || (E && !E.submitted && E.items && E.items.length)) {
     e.preventDefault();
-    e.returnValue = '模考尚未交卷，确定离开吗？（作答已本地保存，可稍后继续）';
+    e.returnValue = pending ? '还有作答等待同步到账号，离开后将在下次打开时重试。确定离开吗？'
+      : '模考尚未交卷，确定离开吗？（作答已本地保存，可稍后继续）';
     return e.returnValue;
   }
 });
@@ -387,7 +630,7 @@ function toast(msg, type = 'success') {
     const el = document.createElement('div');
     el.className = 'toast ' + (type === 'error' ? 'toast-err' : 'toast-ok');
     el.setAttribute('role', type === 'error' ? 'alert' : 'status');
-    el.innerHTML = `<span class="toast-ico">${type === 'error' ? '⚠' : '✓'}</span><span class="toast-msg"></span><button class="toast-x" aria-label="关闭提示">×</button>`;
+    el.innerHTML = `<span class="toast-ico">${type === 'error' ? '注意：' : '✓'}</span><span class="toast-msg"></span><button class="toast-x" aria-label="关闭提示">×</button>`;
     el.querySelector('.toast-msg').textContent = String(msg);
     let timer = null;
     const dismiss = () => { clearTimeout(timer); el.classList.add('toast-out'); setTimeout(() => el.remove(), 220); };
@@ -397,17 +640,45 @@ function toast(msg, type = 'success') {
   } catch (e) { /* toast 失败不影响主流程 */ }
 }
 
+/* 作答/自评的读屏播报区（#quiz-announcer 在 index.html 的持久布局中）。
+   先清空再写入，保证连续两次相同结果也会被读屏重新播报。 */
+let _quizAnnounceTimer = null;
+function announceQuiz(text) {
+  const el = document.getElementById('quiz-announcer');
+  if (!el) return;
+  clearTimeout(_quizAnnounceTimer);
+  el.textContent = '';
+  _quizAnnounceTimer = setTimeout(() => { el.textContent = text; }, 50);
+}
+function focusFirstOption() {
+  const el = document.querySelector('#opts .opt[data-key], #btn-reveal');
+  if (!el) return;
+  try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (_) { } }
+}
+
 /* ---------- 第 12 条：统一弹窗管理 ----------
    所有 .modal-mask 走这里创建：支持 Esc / 点遮罩 / 切路由关闭。
    dismissable=false 用于登录/设密码等强制流程弹窗（不允许随手关掉导致无 UI）。 */
 const _modalCleanups = [];
 function openModal(html, opts = {}) {
+  const prevFocus = document.activeElement;
   document.querySelectorAll('.modal-mask').forEach(m => m.remove());
   _modalCleanups.splice(0).forEach(fn => { try { fn(); } catch (e) { } });
   const box = document.createElement('div');
   box.className = 'modal-mask';
   box.innerHTML = `<div class="modal card">${html}</div>`;
   document.body.appendChild(box);
+  const card = box.querySelector('.modal');
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-modal', 'true');
+  card.tabIndex = -1;
+  const heading = card.querySelector('h1,h2,h3');
+  if (heading) {
+    if (!heading.id) heading.id = 'modal-title-' + Date.now();
+    card.setAttribute('aria-labelledby', heading.id);
+  } else {
+    card.setAttribute('aria-label', opts.label || '对话框');
+  }
   const dismissable = opts.dismissable !== false;
   let closed = false;
   const close = (val) => {
@@ -415,10 +686,22 @@ function openModal(html, opts = {}) {
     document.removeEventListener('keydown', onKey, true);
     const i = _modalCleanups.indexOf(onRoute); if (i >= 0) _modalCleanups.splice(i, 1);
     box.remove();
+    if (prevFocus && prevFocus.isConnected && prevFocus !== document.body && typeof prevFocus.focus === 'function') {
+      try { prevFocus.focus(); } catch (e) { }
+    }
     if (opts.onClose) opts.onClose(val);
   };
   const onKey = e => {
-    if (e.key === 'Escape' && dismissable) { e.preventDefault(); e.stopPropagation(); close(); }
+    // 模态期间不让作答快捷键穿透到背景页面。
+    e.stopPropagation();
+    if (e.key === 'Escape' && dismissable) { e.preventDefault(); close(); return; }
+    if (e.key !== 'Tab') return;
+    const items = Array.from(card.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+      .filter(el => el.getClientRects().length > 0);
+    if (!items.length) { e.preventDefault(); card.focus(); return; }
+    const first = items[0], last = items[items.length - 1], active = document.activeElement;
+    if (e.shiftKey && (active === first || !card.contains(active))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (active === last || !card.contains(active))) { e.preventDefault(); first.focus(); }
   };
   const onRoute = () => { if (dismissable) close(); };
   document.addEventListener('keydown', onKey, true);
@@ -428,6 +711,7 @@ function openModal(html, opts = {}) {
     box.querySelectorAll('[data-modal-close]').forEach(el => el.onclick = () => close());
   }
   if (opts.focus) { const f = box.querySelector(opts.focus); if (f) f.focus(); }
+  else { const f = card.querySelector('input:not([disabled]),button:not([disabled]),a[href],select,textarea'); (f || card).focus(); }
   return { box, close };
 }
 /* 切路由时关闭所有可关闭弹窗（由 nav 调用）。 */
@@ -470,7 +754,7 @@ function pendingBanner(n) {
   if (!n) return '';
   return `<div class="card" style="max-width:960px;margin:0 auto 16px;border-color:var(--warn);background:var(--soft)">
     <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-      <div><b style="color:var(--warn)">⏳ 有 ${n} 道题已作答但尚未自评</b>
+      <div><b style="color:var(--warn)">有 ${n} 道题已作答但尚未自评</b>
         <div class="sub" style="margin-top:4px">作答记录已保存；补完自评才会计入复习计划与错题本。</div></div>
       <a class="btn ok" href="#/pending">去补自评 →</a>
     </div></div>`;
@@ -493,30 +777,30 @@ async function viewDashboard() {
         const label = MODE_LABEL[o.mode] || '练习';
         const mod = (o.cfg && o.cfg.module) || '综合';
         const pct = Math.round(o.idx / o.queue.length * 100);
-        return `<div class="card resume-card" style="border-color:var(--brand);background:var(--soft)">
+        return `<div class="card resume-card">
           <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
             <div style="flex:1;min-width:200px">
-              <b style="font-size:17px">⏯ 继续上次刷题</b>
-              <div class="sub" style="margin:6px 0">${esc(mod)} · ${esc(label)}模式 · 剩 <b>${left}</b> 题 · 上次 ${resumeAgo(o.savedAt)}</div>
+              <b class="resume-title">继续上次刷题</b>
+              <div class="sub" style="margin:6px 0">${esc(mod)} · ${esc(label)}模式 · 剩 <b>${left}</b>题 · 上次 ${resumeAgo(o.savedAt)}</div>
               <div class="bar" style="max-width:420px"><i style="width:${pct}%"></i></div>
             </div>
-            <a class="btn big ok" href="#" onclick="resumeSession();return false;">继续 →</a>
+            <a class="btn" href="#" onclick="resumeSession();return false;">继续练习 <span aria-hidden="true">→</span></a>
           </div></div>`;
       }
     } catch (e) { }
-    return `<div class="card resume-card" style="border-color:var(--brand);background:var(--soft)">
+    return `<div class="card resume-card">
       <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
-        <div><b style="font-size:17px">🎯 开始今天的学习</b>
-          <div class="sub" style="margin:6px 0">选一个范围，按记忆曲线开启今天的练习。</div></div>
-        <a class="btn big ok" href="#/study">开始练习 →</a></div></div>`;
+        <div><b class="resume-title">开始今天的学习</b>
+          <div class="sub" style="margin:6px 0">选择范围，按记忆曲线安排今天的练习。</div></div>
+        <a class="btn" href="#/study">开始练习 <span aria-hidden="true">→</span></a></div></div>`;
   })();
   // 今日目标进度环
   const goal = Math.max(1, +(streak && streak.goal) || 20), todayN = Math.max(0, +(streak && streak.today) || 0);
   const goalPct = Math.min(100, Math.round(todayN / goal * 100));
-  const ring = `<div class="card goal-ring-card" style="text-align:center;max-width:230px">
+  const ring = `<div class="card goal-ring-card">
     <div class="goal-ring" style="--pct:${goalPct}">
       <div class="goal-ring-in"><b>${todayN}</b><small>/ ${goal} 题</small></div></div>
-    <div class="sub" style="margin:10px 0 0">今日目标 · 已完成 ${goalPct}%</div></div>`;
+    <div class="goal-caption"><b>今日目标</b><span>已完成 ${goalPct}%</span></div></div>`;
   // 学习热力图（近 15 周，按 reviews 日期聚合）
   const hm = {}; (heat && heat.days || []).forEach(d => hm[d.d] = d.n);
   const heatCells = (() => {
@@ -526,7 +810,7 @@ async function viewDashboard() {
     for (let d = new Date(start); d <= now; d.setDate(d.getDate() + 1)) {
       const key = d.toISOString().slice(0, 10), n = hm[key] || 0;
       const lv = n >= 20 ? 4 : n >= 10 ? 3 : n >= 5 ? 2 : n >= 1 ? 1 : 0;
-      out.push(`<div class="heat-cell l${lv}" title="${key}: ${n} 题"></div>`);
+      out.push(`<div class="heat-cell l${lv}" title="${key}: ${n} 题" aria-label="${key}，${n} 题"></div>`);
     }
     return out.join('');
   })();
@@ -543,21 +827,21 @@ async function viewDashboard() {
     ${ring}
   </div>
   <div class="grid g4" style="margin-top:16px">
-    <div class="card kpi warn"><div class="n">${s.due_review}</div><div class="l">🔔 待复习</div></div>
-    <div class="card kpi brand"><div class="n">${s.new.toLocaleString()}</div><div class="l">✨ 未学新题</div></div>
-    <div class="card kpi ok"><div class="n">${s.studied_today}</div><div class="l">✅ 今日已练</div></div>
-    <div class="card kpi purple"><div class="n">${accPct}%</div><div class="l">🎯 正确率</div></div>
+    <div class="card kpi warn"><div class="n">${s.due_review}</div><div class="l">待复习</div></div>
+    <div class="card kpi num-brand"><div class="n">${s.new.toLocaleString()}</div><div class="l">未学新题</div></div>
+    <div class="card kpi ok"><div class="n">${s.studied_today}</div><div class="l">今日已练</div></div>
+    <div class="card kpi purple"><div class="n">${accPct}%</div><div class="l">正确率</div></div>
   </div>
-  <div class="grid g4" style="margin-top:16px">
-    <a class="card kpi" href="#/wrongbook" style="text-decoration:none"><div class="n" style="color:var(--bad)">${s.wrong}</div><div class="l">📕 错题本</div></a>
-    <a class="card kpi" href="#/favorites" style="text-decoration:none"><div class="n" style="color:var(--purple)">${s.fav}</div><div class="l">⭐ 我的收藏</div></a>
-    <a class="card kpi" href="#/exam" style="text-decoration:none"><div class="n" style="color:var(--brand)">📝</div><div class="l">模拟考试</div></a>
-    <a class="card kpi" href="#/stats" style="text-decoration:none"><div class="n" style="color:var(--warn)">📊</div><div class="l">数据统计</div></a>
+  <div class="dash-actions" aria-label="常用入口">
+    <a href="#/wrongbook"><span>错题本</span><b>${s.wrong}</b></a>
+    <a href="#/favorites"><span>我的收藏</span><b>${s.fav}</b></a>
+    <a href="#/exam"><span>模拟考试</span><i aria-hidden="true">→</i></a>
+    <a href="#/stats"><span>数据统计</span><i aria-hidden="true">→</i></a>
   </div>
   <h2>学习热力图 · 近 15 周</h2>
-  <div class="card"><div class="heatmap" style="display:flex;gap:3px;flex-wrap:nowrap;overflow-x:auto;padding:4px 0">
+  <div class="card"><div class="heat-wrap"><div class="heat-grid" role="img" aria-label="近 15 周每日练习题数热力图">
     ${heatCells || '<span class="sub">暂无学习记录，做题后这里会亮起来。</span>'}
-  </div><div class="sub" style="margin:8px 0 0;font-size:11px">每格一天，颜色越深当天做题越多。</div></div>
+  </div></div><div class="heat-legend">少 <span class="heat-cell"></span><span class="heat-cell l1"></span><span class="heat-cell l2"></span><span class="heat-cell l3"></span><span class="heat-cell l4"></span>多<span class="heat-hint">每列一周，每格一天</span></div></div>
   <h2>各模块进度</h2>
   <div class="grid g2">
     ${s.by_module.map(m => {
@@ -579,15 +863,6 @@ async function viewDashboard() {
       <span style="display:block;height:100%;width:${(mastery[k] || 0) / maxM * 100}%;background:linear-gradient(90deg,var(--brand),var(--purple));border-radius:9px"></span></span></span>
     </div>`).join('')}
   </div>
-  <h2>快捷入口</h2>
-  <div class="chipset">
-    <a class="btn sm ok" href="#/review">🔁 复习到期 (${s.due_review})</a>
-    <a class="btn sm" href="#/study">✏️ 练习新题</a>
-    <a class="btn sm ghost" href="#/browse">🔎 真题浏览</a>
-    <a class="btn sm ghost" href="#/kadian">🧭 考点导航</a>
-    <a class="btn sm ghost" href="#/materials">📄 材料组题</a>
-    <a class="btn sm ghost" href="#/doubts">❓ 疑点复核</a>
-  </div>
   <div class="footer">SM-2 间隔重复 · 忘记/困难/一般/熟悉 四档自评 · 图片全程离线</div>`;
 }
 
@@ -599,9 +874,10 @@ function viewStudy() {
   const ksel = q.get('kadian') || '';
   const cats = BOOT.categories.filter(c => !msel || c.module === msel);
   app.innerHTML = `
+  <div class="page-narrow">
   <h1>练习新题</h1><p class="sub">选择范围后开始，系统按记忆曲线自动排入复习计划</p>
-  ${ksel ? `<div class="askmodel" style="margin-bottom:14px">🎯 锁定考点：<b>${esc(ksel.split('/').pop())}</b> · <a class="linkback" href="#/study">清除筛选</a></div>` : ''}
-  <div class="card" style="max-width:640px">
+  ${ksel ? `<div class="askmodel" style="margin-bottom:14px">锁定考点：<b>${esc(ksel.split('/').pop())}</b> · <a class="linkback" href="#/study">清除筛选</a></div>` : ''}
+  <div class="card">
     <div class="filters">
       <label class="fld">模块<select id="s-mod">
         <option value="">全部</option>
@@ -615,8 +891,8 @@ function viewStudy() {
     <div class="row"><button class="btn big ok" id="s-go">开始练习 →</button></div>
     <p class="sub" style="margin:14px 0 0">提示：新题会先以「点击作答→自评」方式学习，答错/忘记的题目会更频繁地回来。作答后可收藏、写笔记。</p>
   </div>
-  <div class="card" style="max-width:640px;margin-top:16px">
-    <h2 style="margin-top:0">⏱ 单题限时训练（可选）</h2>
+  <div class="card" style="margin-top:16px">
+    <h2 style="margin-top:0">单题限时训练（可选）</h2>
     <div class="row" style="justify-content:space-between;margin-bottom:10px">
       <span>开启后每题倒计时，超时自动记为「超时答错」并进入错题本</span>
       <label class="switch"><input type="checkbox" id="s-limit" ${LIMIT_ON ? 'checked' : ''}><span class="slider"></span></label>
@@ -627,6 +903,7 @@ function viewStudy() {
       </div>
       <p class="sub" style="margin:10px 0 0">单位：秒。建议：言语45 / 判断40 / 数量90 / 资料60 / 常识30。</p>
     </div>
+  </div>
   </div>`;
   const modSel = document.getElementById('s-mod');
   modSel.onchange = () => {
@@ -674,10 +951,10 @@ async function startSession(cfg) {
     const emptyMsg = {
       review: ['没有到期需要复习的题目', '去练习一些新题，或换个范围。'],
       wrong: ['错题本是空的', '先去练习，答错的题会自动收集到这里。'],
-      fav: ['还没有收藏任何题目', '练习时在答案页点「⭐ 收藏」即可加入。'],
+      fav: ['还没有收藏任何题目', '练习时在答案页点「 收藏」即可加入。'],
       material: ['这组材料没有更多题目了', '回到材料组题页选别的材料。'],
     }[cfg.mode] || ['这个范围的题都学过啦', '换个模块/大类试试。'];
-    app.innerHTML = `<div class="empty"><div class="big">🎉</div>
+    app.innerHTML = `<div class="empty"><div class="big">完成</div>
       <h2>${emptyMsg[0]}</h2><p>${emptyMsg[1]}</p>
       <div class="row"><a class="btn" href="#/study">练习新题</a><a class="btn ghost" href="#/">返回总览</a></div></div>`;
     return;
@@ -685,8 +962,8 @@ async function startSession(cfg) {
   state.session = {
     mode: cfg.mode, cfg, queue: res.cards, idx: 0,
     phase: 'question', chosen: null, full: null, recallCard: null,
-    attemptKey: null, correct: null, counted: false, countedKey: null, answering: false,
-    tally: { done: 0, right: 0, wrong: 0 },
+    attemptKey: null, correct: null, counted: false, countedKey: null, answering: false, grading: false,
+    tally: { done: 0, right: 0, wrong: 0, pending: 0 }, pendingKeys: [],
     marked: new Set(), limitOn: !!cfg.limitOn, limits: cfg.limits || loadLimits(),
     ids: cfg.ids || null, startTs: Date.now(), times: [], timeoutN: 0, qStart: Date.now(),
   };
@@ -722,7 +999,7 @@ function renderCard(preserve) {
     S.phase = 'question'; S.chosen = null; S.full = null; S.attemptKey = null;
     // 收尾修复：每题独立的计数标志必须随新题重置，否则下一题沿用上一题 counted=true
     // 会跳过 doAnswer 的 tally 累加（表现为答对不累加、页头停在旧值）。
-    S.counted = false; S.countedKey = null; S.correct = null; S.answering = false; S.recallCard = null;
+    S.counted = false; S.countedKey = null; S.correct = null; S.answering = false; S.grading = false; S.recallCard = null;
   }
   S.qStart = Date.now(); S.optsReady = false;
   const hasMat = !!c.material; window.__curMatRaw = c.material;
@@ -730,7 +1007,7 @@ function renderCard(preserve) {
   const revealHints = (S.mode !== 'review') || (S.phase === 'answer');
   app.innerHTML = `
   <div class="progress"><div class="pp-main"><span id="pp-txt">${S.idx + 1} / ${S.queue.length} &nbsp;·&nbsp; ${MODE_LABEL[S.mode] || '练习'}模式
-    &nbsp;·&nbsp; 本次对 <b id="pp-right" style="color:var(--ok)">${S.tally.right}</b> 错 <b id="pp-wrong" style="color:var(--bad)">${S.tally.wrong}</b>${S.timeoutN ? ` &nbsp;·&nbsp; <b id="pp-timeout" style="color:var(--warn)">超时 ${S.timeoutN}</b>` : ''}</span>
+    &nbsp;·&nbsp; 本次对 <b id="pp-right" style="color:var(--ok)">${S.tally.right}</b>错 <b id="pp-wrong" style="color:var(--bad)">${S.tally.wrong}</b><span id="pp-pending" style="color:var(--muted)">${S.tally.pending ? ` · 待确认 ${S.tally.pending}` : ''}</span>${S.timeoutN ? ` &nbsp;·&nbsp; <b id="pp-timeout" style="color:var(--warn)">超时 ${S.timeoutN}</b>` : ''}</span>
     <div class="pbar"><i style="width:${S.idx / S.queue.length * 100}%"></i></div></div>
     <div id="ctime-box"></div></div>
   <div class="qhead">
@@ -739,11 +1016,11 @@ function renderCard(preserve) {
     <span class="tag" title="${esc(c.kadian)}">${esc((c.kadian || '').split('/').pop().slice(0, 22))}</span>
     <button class="qtool ${S.marked.has(c.id) ? 'on' : ''}" id="t-mark" title="临时标记本题（仅本组有效，便于复盘）" aria-label="临时标记本题">⚑ ${S.marked.has(c.id) ? '已标记' : '标记'}</button>
     <a class="linkback" href="#/detail?id=${c.id}&from=session">查看完整标注</a>
-    ${(c.verified && revealHints) ? `<span class="tag vbadge" title="该题答案已经过联网权威来源核实，可信">✅ 已联网复核</span>` : ''}
+    ${(c.verified && revealHints) ? `<span class="tag vbadge" title="该题答案已经过联网权威来源核实，可信">✓ 已联网复核</span>` : ''}
   </div>
-  ${c.module === '资料分析' && !hasMat ? `<div class="material-wrap mat-missing">⚠️ 本题材料缺失（原始数据未收录），可到「材料组题」模式换其他材料组练习</div>` : ''}
-  ${hasMat ? `<details class="material-wrap" open><summary style="cursor:pointer;color:var(--brand);margin-bottom:8px">📄 给定材料 <span class="m-hint">（疑点提示将在作答后显示）</span></summary><div class="material" id="mat-stripped">${stripCallouts(c.material)}</div></details>` : ''}
-  ${(c.ask_model && revealHints) ? `<div class="askmodel">💡 问法模型：${esc(c.ask_model)}</div>` : ''}
+  ${c.module === '资料分析' && !hasMat ? `<div class="material-wrap mat-missing">注意：本题材料缺失（原始数据未收录），可到「材料组题」模式换其他材料组练习</div>` : ''}
+  ${hasMat ? `<details class="material-wrap" open><summary style="cursor:pointer;color:var(--brand);margin-bottom:8px">给定材料 <span class="m-hint">（疑点提示将在作答后显示）</span></summary><div class="material" id="mat-stripped">${stripCallouts(c.material)}</div></details>` : ''}
+  ${(c.ask_model && revealHints) ? `<div class="askmodel">问法模型：${esc(c.ask_model)}</div>` : ''}
   <div class="stem">${c.stem || '<i>（题干为图片，见下方选项）</i>'}</div>
   <div id="opts"></div>
   <div id="act"></div>`;
@@ -776,11 +1053,11 @@ function renderOptions() {
   if (!opts || !opts.length) { box.innerHTML = ''; }
   else if (review && S.phase === 'question') {
     // 复习第一步：回忆阶段——只给题干，不给选项，也不给问法提示/复核标记（见 renderCard）。
-    box.innerHTML = `<div class="row"><button class="btn" id="btn-reveal">🧠 我已回忆好，显示选项作答</button></div>`;
+    box.innerHTML = `<div class="row"><button class="btn" id="btn-reveal">我已回忆好，显示选项作答</button></div>`;
     document.getElementById('btn-reveal').onclick = () => doReveal(true);
   } else {
     const inProgress = (S.phase === 'question' || S.phase === 'recall');
-    box.innerHTML = `<div class="opts">` + opts.map(o => {
+    box.innerHTML = `<div class="opts" role="group" aria-label="作答选项">` + opts.map(o => {
       let cls = 'opt';
       if (S.phase === 'answer') {
         if (o.is_answer) cls += ' show-ans';
@@ -788,17 +1065,40 @@ function renderOptions() {
         if (S.chosen === o.key && o.is_answer) cls += ' correct';
       }
       const clickable = (inProgress && !o.is_answer);
-      // 第 15 条无障碍：可作答选项给 button 语义（role/tabindex/aria-label）+ 键盘可用。
-      const a11y = clickable ? ` role="button" tabindex="0" aria-label="选项 ${esc(o.key)}"` : '';
-      return `<div class="${cls}" ${clickable ? `data-key="${o.key}"` : ''}${a11y}>
+      // 可作答选项用原生 button：读屏报“按钮”，Tab 聚焦、Enter/空格提交。
+      // 方向键在同一组选项间移动焦点；不自动提交，避免只是浏览就误作答。
+      const plain = (optBody(o) || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90);
+      const label = clickable ? ` aria-label="${esc('选项 ' + o.key + '：' + plain)}"` : '';
+      // 作答后把“正确/你的选择/回答错误”写进可访问文本，不能只靠颜色和勾号。
+      let stateText = '';
+      if (S.phase === 'answer') {
+        if (o.is_answer) stateText = S.chosen === o.key ? '（你的选择，回答正确）' : '（正确答案）';
+        else if (S.chosen === o.key) stateText = '（你的选择，回答错误）';
+      }
+      const tag = clickable ? 'button' : 'div';
+      const type = clickable ? ' type="button"' : '';
+      const data = clickable ? ` data-key="${o.key}"` : '';
+      return `<${tag}${type} class="${cls}"${data}${label}>
         <span class="k" aria-hidden="true">${o.key}</span><span class="body">${optBody(o)}</span>
         ${S.phase === 'answer' && o.is_answer ? '<span style="color:var(--ok);font-weight:800">✔ 正确</span>' : ''}
-      </div>`;
+        ${stateText ? `<span class="sr-only">${stateText}</span>` : ''}
+      </${tag}>`;
     }).join('') + `</div>`;
     if (inProgress) {
-      box.querySelectorAll('.opt[data-key]').forEach(el => {
+      const buttons = Array.from(box.querySelectorAll('.opt[data-key]'));
+      buttons.forEach((el, i) => {
+        el.tabIndex = i === 0 ? 0 : -1;
         el.onclick = () => doAnswer(el.dataset.key);
-        el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doAnswer(el.dataset.key); } };
+        el.onkeydown = e => {
+          const dir = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : (e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0);
+          if (!dir && e.key !== 'Home' && e.key !== 'End') return;
+          e.preventDefault();
+          let next = dir ? i + dir : (e.key === 'Home' ? 0 : buttons.length - 1);
+          next = (next + buttons.length) % buttons.length;
+          buttons.forEach((b, n) => { b.tabIndex = n === next ? 0 : -1; });
+          buttons[next].focus();
+        };
+        el.onfocus = () => buttons.forEach((b, n) => { b.tabIndex = n === i ? 0 : -1; });
       });
     }
   }
@@ -809,47 +1109,48 @@ function renderAct() {
   const S = state.session; const act = document.getElementById('act'); if (!act) return;
   const answerable = S.mode !== 'review';
   if (S.phase === 'question') {
-    if (answerable) act.innerHTML = `<p class="sub" style="margin-top:14px">👆 点击上方选项作答</p>`;
+    if (answerable) act.innerHTML = `<p class="sub" style="margin-top:14px">点击上方选项作答</p>`;
     return;
   }
   if (S.phase === 'recall') {
-    act.innerHTML = `<p class="sub" style="margin-top:14px">👆 回忆完毕，点击上方选项作答（提交后才显示解析）</p>`;
+    act.innerHTML = `<p class="sub" style="margin-top:14px">回忆完毕，点击上方选项作答（提交后才显示解析）</p>`;
     return;
   }
-  const f = S.full;
-  const isRight = answerable ? (S.chosen === f.answer) : null;
+  const hasFull = !!(S.full && S.full.answer != null);
+  const f = hasFull ? S.full : {};
+  const isRight = answerable && hasFull ? (S.chosen === f.answer) : null;
   // 第 11 条：计数在 doAnswer 落库时即时更新一次（S.counted 去重），
   // 不再随渲染累加——避免刷新/重渲染重复计数。
   act.innerHTML = `
-    <div class="qtools">
+    ${hasFull ? `<div class="qtools">
       <button class="qtool ${f.fav ? 'on' : ''}" id="t-fav" aria-label="收藏本题">${f.fav ? '★ 已收藏' : '☆ 收藏'}</button>
-      <button class="qtool" id="t-note" aria-label="打开笔记">📝 笔记</button>
-      <button class="qtool" id="t-detail" aria-label="查看完整标注">🔍 完整标注</button>
-    </div>
+      <button class="qtool" id="t-note" aria-label="打开笔记">笔记</button>
+      <button class="qtool" id="t-detail" aria-label="查看完整标注">完整标注</button>
+    </div>` : ''}
     <div class="answer-line ${answerable ? (isRight ? 'right' : 'wrong') : ''}">
-      ${!answerable ? '正确答案：<b>' + esc(f.answer) + '</b>' : (isRight ? '✓ 答对了，正确答案 ' + esc(f.answer) : '✗ 答错了，正确答案是 ' + esc(f.answer) + '，你选了 ' + esc(S.chosen || '—'))}
+      ${!hasFull ? '已记录你的选择：<b>' + esc(S.chosen || '—') + '</b>。解析暂未加载，可先自评，联网后自动补交。' : (!answerable ? '正确答案：<b>' + esc(f.answer) + '</b>' : (isRight ? '✓ 答对了，正确答案 ' + esc(f.answer) : '✗ 答错了，正确答案是 ' + esc(f.answer) + '，你选了 ' + esc(S.chosen || '—')))}
     </div>
-    <div id="note-area"></div>
-    <div class="reveal">
-      ${f.mother ? `<div class="sec mother"><h4>🧩 母题抽象</h4>${inlineMd(f.mother)}</div>` : ''}
-      ${f.reasoning ? `<div class="sec"><h4>🔗 推理链</h4>${inlineMd(f.reasoning)}</div>` : ''}
-      ${f.fastest ? `<div class="sec fastest"><h4>⚡ 最快解法</h4>${inlineMd(f.fastest)}</div>` : ''}
-      ${f.pitfalls ? `<div class="sec pitfalls"><h4>⚠ 易错点</h4>${inlineMd(f.pitfalls)}</div>` : ''}
-      ${f.analysis ? `<div class="sec"><h4>📘 官方解析</h4>${f.analysis}</div>` : ''}
-      ${f.doubt ? `<div class="sec doubt"><h4>❓ 疑点待复核</h4>${inlineMd(f.doubt)}</div>` : ''}
+    ${hasFull ? '<div id="note-area"></div>' : ''}
+    ${hasFull ? `<div class="reveal">
+      ${f.mother ? `<div class="sec mother"><h4>母题抽象</h4>${inlineMd(f.mother)}</div>` : ''}
+      ${f.reasoning ? `<div class="sec"><h4>推理链</h4>${inlineMd(f.reasoning)}</div>` : ''}
+      ${f.fastest ? `<div class="sec fastest"><h4>最快解法</h4>${inlineMd(f.fastest)}</div>` : ''}
+      ${f.pitfalls ? `<div class="sec pitfalls"><h4>注意：易错点</h4>${inlineMd(f.pitfalls)}</div>` : ''}
+      ${f.analysis ? `<div class="sec"><h4>官方解析</h4>${f.analysis}</div>` : ''}
+      ${f.doubt ? `<div class="sec doubt"><h4>疑点待复核</h4>${inlineMd(f.doubt)}</div>` : ''}
       ${f.verified ? `<div class="sec verified">
-        <h4>✅ 联网复核结论${f.verified.status === 'confirmed' ? '（官方答案确认无误）' : ''}</h4>
+        <h4>✓ 联网复核结论${f.verified.status === 'confirmed' ? '（官方答案确认无误）' : ''}</h4>
         <p>经权威来源核实，本题正确答案为 <b>${esc(f.verified.answer || '')}</b>。</p>
         ${f.verified.supplement ? `<p><b>补全的数据链</b>：${esc(f.verified.supplement)}</p>` : ''}
         ${f.verified.reasoning ? `<p>${esc(f.verified.reasoning)}</p>` : ''}
         ${f.verified.source_url ? `<p class="vsrc">来源：<a href="${esc(f.verified.source_url)}" target="_blank" rel="noopener">${esc(f.verified.source_name || '查看来源')}</a></p>` : ''}
       </div>` : ''}
-    </div>
-    <div class="grade">
-      <button class="g-again" data-g="1">忘记<small>again · 马上重来</small></button>
-      <button class="g-hard" data-g="3">困难<small>hard</small></button>
-      <button class="g-good" data-g="4">一般<small>good · 记住了</small></button>
-      <button class="g-easy" data-g="5">熟悉<small>easy · 轻松</small></button>
+    </div>` : ''}
+    <div class="grade" role="group" aria-label="记忆强度自评，可用方向键选择后按 Enter，或按数字键 1 至 4">
+      <button type="button" class="g-again" data-g="1" aria-label="忘记，快捷键 1" aria-keyshortcuts="1">忘记<small>again · 马上重来</small></button>
+      <button type="button" class="g-hard" data-g="3" aria-label="困难，快捷键 2" aria-keyshortcuts="2">困难<small>hard</small></button>
+      <button type="button" class="g-good" data-g="4" aria-label="一般，快捷键 3" aria-keyshortcuts="3">一般<small>good · 记住了</small></button>
+      <button type="button" class="g-easy" data-g="5" aria-label="熟悉，快捷键 4" aria-keyshortcuts="4">熟悉<small>easy · 轻松</small></button>
     </div>
     <p class="sub" style="margin-top:10px">按你的真实记忆强度自评（键盘 1/2/3/4 亦可）。系统将据此计算下次复习间隔。</p>`;
   // 手机端自评区吸底：答后把正确项滚到视口内（尤其答错时正确项常在 C/D 被遮住）。
@@ -859,8 +1160,18 @@ function renderAct() {
       if (right.scrollIntoView) right.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }
-  act.querySelectorAll('.grade button').forEach(b => b.onclick = () => doGrade(+b.dataset.g));
-  document.getElementById('t-fav').onclick = (e) => {
+  act.querySelectorAll('.grade button').forEach(b => {
+    b.onclick = () => doGrade(+b.dataset.g);
+    b.onkeydown = e => {
+      const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0);
+      if (!dir) return;
+      e.preventDefault();
+      const all = Array.from(act.querySelectorAll('.grade button'));
+      all[(all.indexOf(e.currentTarget) + dir + all.length) % all.length].focus();
+    };
+  });
+  const favBtn = document.getElementById('t-fav');
+  if (favBtn) favBtn.onclick = (e) => {
     // 提速第2批：乐观 UI —— 立即改视觉，后台落库，失败回滚。
     const on = !f.fav, id = c2id(), btn = document.getElementById('t-fav');
     const prev = f.fav;
@@ -875,8 +1186,10 @@ function renderAct() {
       toast('收藏保存失败，已恢复', 'error');
     });
   };
-  document.getElementById('t-note').onclick = () => toggleNote();
-  document.getElementById('t-detail').onclick = () => { location.hash = '#/detail?id=' + c2id() + '&from=session'; };
+  const noteBtn = document.getElementById('t-note');
+  if (noteBtn) noteBtn.onclick = () => toggleNote();
+  const detailBtn = document.getElementById('t-detail');
+  if (detailBtn) detailBtn.onclick = () => { location.hash = '#/detail?id=' + c2id() + '&from=session'; };
 }
 function c2id() { return state.session.queue[state.session.idx].id; }
 
@@ -885,10 +1198,12 @@ function toggleNote() {
   if (area.dataset.open === '1') { area.innerHTML = ''; area.dataset.open = '0'; return; }
   const f = state.session.full;
   area.dataset.open = '1';
-  area.innerHTML = `<div class="note-box"><h4>📝 我的笔记</h4>
+  area.innerHTML = `<div class="note-box"><h4>我的笔记</h4>
     <textarea id="note-ta" placeholder="写下你的思路、易错提醒、秒杀技巧…">${esc(f.note || '')}</textarea>
     <div class="row"><span class="note-saved" id="note-saved">${f.note_updated ? '上次保存 ' + esc(fmtNoteTime(f.note_updated)) : ''}</span>
     <button class="btn sm ok" id="note-save">保存笔记</button></div></div>`;
+  // 打开笔记就把焦点放进输入区：用户马上能写，也不会让后续数字键落到自评快捷键上。
+  document.getElementById('note-ta').focus();
   document.getElementById('note-save').onclick = () => {
     // 提速第2批：乐观 UI —— 立即显示"已保存"，后台落库，失败提示可重试。
     const text = document.getElementById('note-ta').value.trim();
@@ -942,7 +1257,7 @@ async function doReveal(showOptionsOnly) {
       S.recallCard = d.card;
     } catch (e) { return fatal(e); }
   }
-  if (showOptionsOnly) { S.phase = 'recall'; renderOptions(); return; }
+  if (showOptionsOnly) { S.phase = 'recall'; renderOptions(); focusFirstOption(); return; }
   try { const d = await API('/api/question?id=' + c.id); S.full = d.card; } catch (e) { return fatal(e); }
   S.phase = 'answer'; renderOptions();
 }
@@ -957,19 +1272,36 @@ async function doAnswer(key) {
   stopLimitTimer();
   S.chosen = key;
   if (!S.attemptKey) S.attemptKey = uuidv4();
-  // 提速第1批：判分落库与拉完整解析互不依赖，并行发出省一次公网往返。
-  // answerP 失败静默降级（同原 try/catch）；cardP 失败仍走 fatal（同原逻辑）。
+  // 先写本机待同步队列，再尝试提交；解析并行拉取。网络失败时仍展示解析和自评，
+  // 服务端对同一 attempt_key 幂等，后续自动重试不会重复判分。
+  enqueueAttempt(S.attemptKey, c.id, key, false);
+  saveSession();
   let card = null, cardErr = null;
-  const answerP = POST('/api/answer', { id: c.id, choice: key, attempt_key: S.attemptKey })
-    .then(res => { if (typeof res.correct === 'number') S.correct = res.correct; }).catch(() => {});
+  const answerP = (async () => {
+    await flushOutbox();
+    const saved = outboxEntry(S.attemptKey);
+    if (saved && saved.answered && typeof saved.correct === 'number') S.correct = saved.correct;
+  })();
   const cardP = API('/api/question?id=' + c.id)
     .then(d => { card = d; }).catch(e => { cardErr = e; });
-  await answerP;   // 判分一回来就更新计数，解析在后台并行拉取（总耗时 = 两者较慢者）
+  await answerP;
+  await cardP;
+  S.full = card ? card.card : undefined;   // 与原 `S.full = d.card` 一致（401 时 d={} 也不 fatal）
+  S.phase = 'answer'; S.answering = false;
+  const localAnswer = S.full && S.full.answer != null ? S.full.answer : (S.recallCard && S.recallCard.answer != null ? S.recallCard.answer : null);
+  S.recallCard = null;
   // 计数即时更新：以 attemptKey 判重（每题一个 UUID，天然幂等），
   // 不依赖 counted 布尔——避免任何路径漏重置导致答对方向漏计。
   if (S.countedKey !== S.attemptKey) {
-    const right = S.correct != null ? (S.correct === 1) : (key === (S.recallCard || S.full || {}).answer);
-    S.tally.done++; if (right) S.tally.right++; else S.tally.wrong++;
+    let right = null;
+    if (S.correct != null) right = S.correct === 1;
+    else if (localAnswer != null) right = key === localAnswer;
+    S.tally.done++;
+    if (right == null) {
+      S.tally.pending = (S.tally.pending || 0) + 1;
+      if (!Array.isArray(S.pendingKeys)) S.pendingKeys = [];
+      if (!S.pendingKeys.includes(S.attemptKey)) S.pendingKeys.push(S.attemptKey);
+    } else if (right) S.tally.right++; else S.tally.wrong++;
     S.countedKey = S.attemptKey;
     S.counted = true;
   }
@@ -977,14 +1309,21 @@ async function doAnswer(key) {
   const pr = document.getElementById('pp-right'), pw = document.getElementById('pp-wrong');
   if (pr) pr.textContent = S.tally.right;
   if (pw) pw.textContent = S.tally.wrong;
-  await cardP;
-  if (cardErr) { S.answering = false; return fatal(cardErr); }
-  S.full = card ? card.card : undefined;   // 与原 `S.full = d.card` 一致（401 时 d={} 也不 fatal）
-  S.phase = 'answer'; S.answering = false; S.recallCard = null;
+  const pp = document.getElementById('pp-pending');
+  if (pp) pp.textContent = S.tally.pending ? ` · 待确认 ${S.tally.pending}` : '';
   refreshSide(null, true);   // 收尾2：侧栏统计即时刷新（今日已练计入 attempt）
   renderOptions();
   saveSession();
+  // 读屏动态反馈：结果、正确答案/你的选择、下一步自评方式。
+  let answerMsg;
+  const known = S.correct === 1 ? true : (S.correct === 0 ? false : (localAnswer != null ? key === localAnswer : null));
+  if (known === true) answerMsg = '回答正确。';
+  else if (known === false) answerMsg = '回答错误。正确答案是 ' + localAnswer + '。你选择了 ' + key + '。';
+  else answerMsg = '已记录你的选择 ' + key + '。网络暂不可用，答题结果将在同步后确认。';
+  announceQuiz(answerMsg + '请自评：按 1 忘记，2 困难，3 一般，4 熟悉。');
   prefetchNextCard();        // 提速第3批：后台预取下一题严格卡（用户正看解析，不占等待）
+  const firstGrade = document.querySelector('.grade button');
+  if (firstGrade) { try { firstGrade.focus({ preventScroll: true }); } catch (e) { } }
 }
 
 /* 提速第2批：乐观 UI —— 点自评后立即切下一题，grade 落库转后台异步。
@@ -993,31 +1332,31 @@ async function doAnswer(key) {
    refreshSide 移到落库成功后执行，保证侧栏统计读到最新状态。 */
 async function doGrade(g) {
   const S = state.session, c = S.queue[S.idx];
+  if (!S || !c || S.phase !== 'answer' || S.grading) return;
+  S.grading = true;
   const dur = Date.now() - (S.qStart || Date.now());
   S.times.push(dur); stopLimitTimer();
-  // 第 11 条：自评带 attempt_key（服务端校验归属/qid/档位且幂等，间隔只算一次）。
-  // 旧会话（恢复的 v1 无 attemptKey）则退回原单步 grade，保证兼容。
-  const body = { id: c.id, grade: g, choice: S.chosen || '' };
-  if (S.attemptKey) body.attempt_key = S.attemptKey;
-  // 后台落库：失败重试 1 次（幂等安全）；仍失败则提示，不阻塞做题。
-  // 批3：根据服务端 srs_applied/day_dup 给真实反馈——同日重复只记轨迹时明确
-  // 提示"今日已计入 SRS"，答错覆盖时提示"本次答错已重置复习"，绝不误报已推进。
-  const noteGrade = (res) => {
-    if (!res || res.duplicate) return;              // 连点重复自评不提示
-    if (res.day_dup && res.srs_applied && res.correct === 0) {
-      toast('本次答错已重置复习', 'error');
-    } else if (res.day_dup && !res.srs_applied) {
-      toast('今日已计入 SRS，本次仅记录作答、不重复推进', 'success');
+  // 自评先写本机待同步队列；服务端按 attempt_key 幂等，网络失败时保持待同步，
+  // 后续自动重试（或联网后状态确认），不再只重试一次就丢弃。仍立即进入下一题。
+  if (S.attemptKey) {
+    let e = outboxEntry(S.attemptKey);
+    if (!e) e = enqueueAttempt(S.attemptKey, c.id, S.chosen || '', false);
+    if (e && e.uid === outboxUid()) {
+      // 只有服务端确认 answer 后 answered 才能为 true。离线自评时保留 false，
+      // 联网后由队列先补交作答、再补交自评，不能跳过第一步。
+      if (typeof S.correct === 'number') e.correct = S.correct;
+      saveOutbox();
+      queueGrade(S.attemptKey, g);
     }
-  };
-  POST('/api/grade', body)
-    .then(res => { noteGrade(res); refreshSide(null, true); })
-    .catch(() => POST('/api/grade', body)
-      .then(res => { noteGrade(res); refreshSide(null, true); })
-      .catch(() => toast('自评保存失败，请检查网络', 'error')));
+  }
+  flushOutbox();
+  announceQuiz('已自评：' + ({ 1: '忘记', 3: '困难', 4: '一般', 5: '熟悉' }[g] || '已记录') + '。');
   S.idx++;
   if (S.idx >= S.queue.length) { await moreCards(); }
   renderCard();
+  // 自评后把焦点送回下一题第一个选项（或复习第一步的“显示选项”），
+  // 形成“方向键选选项 → Enter 作答 → 1/2/3/4 自评 → 下一题”的连续键盘闭环。
+  focusFirstOption();
   saveSession();
 }
 
@@ -1047,24 +1386,19 @@ function tickLimit() {
   if (remain <= 0) { stopLimitTimer(); timeoutCurrent(); }
 }
 async function timeoutCurrent() {
-  const S = state.session, c = S.queue[S.idx];
-  if (!S || !c || S.phase === 'answer' || S.answering) return;
+  const S = state.session;
+  if (!S) return;
+  const c = S.queue[S.idx];
+  if (!c || S.phase === 'answer' || S.answering || S.grading) return;
   S.answering = true;
   const dur = Date.now() - (S.qStart || Date.now());
   S.times.push(dur); stopLimitTimer();
-  // 第 11 条：超时也走「作答即落库」——空选择落 attempt（服务端判错），再带 key 自评。
+  // 超时同样先入本机队列：空选择记错，并自动归入「忘记」档；离线也不丢记录。
   if (!S.attemptKey) S.attemptKey = uuidv4();
   const akey = S.attemptKey, qid = c.id;
-  // 提速第2批：先立即切题，落库转后台。grade 依赖 answer 先写入 attempt，
-  // 故放在 answer 的 .then 里串行发出（服务端幂等，失败可安全重试）。
-  POST('/api/answer', { id: qid, choice: '', attempt_key: akey, timeout: 1 })
-    .then(() => POST('/api/grade', { id: qid, grade: 1, timeout: 1, attempt_key: akey }))
-    .then(res => {
-      if (res && res.day_dup && res.srs_applied && res.correct === 0) toast('本次答错已重置复习', 'error');
-      else if (res && res.day_dup && !res.srs_applied) toast('今日已计入 SRS，本次仅记录作答', 'success');
-      refreshSide(null, true);
-    })
-    .catch(() => toast('超时记录保存失败，请检查网络', 'error'));
+  const e = enqueueAttempt(akey, qid, '', true);
+  if (e) { queueGrade(akey, 1); saveSession(); }
+  flushOutbox();
   S.tally.done++; S.tally.wrong++; S.timeoutN = (S.timeoutN || 0) + 1;
   S.counted = true; S.countedKey = akey; S.answering = false;
   S.idx++;
@@ -1087,8 +1421,9 @@ async function moreCards() {
 
 async function finishSession() {
   const S = state.session;
-  const total = S.tally.done, right = S.tally.right, wrong = S.tally.wrong;
-  const acc = total ? Math.round(right / total * 100) : 0;
+  const total = S.tally.done, right = S.tally.right, wrong = S.tally.wrong, pending = S.tally.pending || 0;
+  const resolved = right + wrong;
+  const acc = resolved ? Math.round(right / resolved * 100) : 0;
   const marked = S.marked ? Array.from(S.marked) : [];
   let timing = '';
   if (S.limitOn && S.times && S.times.length) {
@@ -1108,27 +1443,31 @@ async function finishSession() {
         cmp = `<p style="margin-top:6px">平时不限时正确率 <b style="color:var(--muted)">${baseAcc}%</b> · 本次限时 <b style="color:${cls}">${acc}%</b>（${diff >= 0 ? '+' : ''}${diff}）</p>`;
       }
     } catch (e) { }
-    timing = `<p>总用时 ${tm} 分 ${ts} 秒 · 平均单题 ${avg.toFixed(1)}s · 本组正确率 <b style="color:${acc >= 60 ? 'var(--ok)' : 'var(--warn)'}">${acc}%</b>${S.timeoutN ? ` · 超时 <b style="color:var(--bad)">${S.timeoutN}</b> 次` : ''}</p>${cmp}`;
+    timing = `<p>总用时 ${tm} 分 ${ts} 秒 · 平均单题 ${avg.toFixed(1)}s · 本组正确率 <b style="color:${acc >= 60 ? 'var(--ok)' : 'var(--warn)'}">${acc}%</b>${S.timeoutN ? ` · 超时 <b style="color:var(--bad)">${S.timeoutN}</b>次` : ''}</p>${cmp}`;
   }
-  app.innerHTML = `<div class="empty"><div class="big">🏁</div>
+  app.innerHTML = `<div class="empty"><div class="big">完成</div>
     <h2>本组完成！</h2>
-    <p>本轮练习 ${total} 题 · 对 ${right} · 错 ${wrong}</p>
+    <p id="finish-tally">本轮练习 ${total} 题 · 对 ${right} · 错 ${wrong}${pending ? ` · 待确认 ${pending}` : ''}</p>
     ${timing}
+    <p id="finish-sync-note" class="sync-finish-note" hidden></p>
     ${marked.length ? `<div class="card" style="max-width:560px;margin:10px auto 0;text-align:left">
       <h3 style="margin:0 0 6px">⚑ 本组标记的题（${marked.length}）</h3>
       <p class="sub" style="margin:0 0 12px">这些标记仅在本组有效，退出后清除。可一键进入复盘模式单独重做。</p>
-      <button class="btn warn" onclick="startSession({mode:'ids',ids:[${marked.join(',')}]})">▶ 复盘标记题（${marked.length}）</button>
+      <button class="btn ghost" onclick="startSession({mode:'ids',ids:[${marked.join(',')}]})">复盘标记题（${marked.length}）</button>
     </div>` : ''}
     <div class="row"><a class="btn ok" href="#/review">继续复习到期</a>
       <a class="btn" href="#/study">练习更多新题</a>
       <a class="btn ghost" href="#/wrongbook">看错题本</a>
       <a class="btn ghost" href="#/">返回总览</a></div></div>`;
+  renderSyncStatus();
 }
 
 /* keyboard */
 document.addEventListener('keydown', (e) => {
   const typing = e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT');
-  if (typing) return;
+  if (typing || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  // 弹窗或笔记编辑区打开时，快捷键让位给输入，避免误触作答/自评。
+  if (document.querySelector('.modal-mask') || document.getElementById('note-ta')) return;
   const S = state.session;
   if (S && document.getElementById('opts')) {
     const answerable = S.mode !== 'review';
@@ -1175,9 +1514,9 @@ async function viewBrowse(extra) {
     : f.only === 'fav' ? `<a class="btn ok" href="#" onclick="startSession({mode:'fav'});return false;">▶ 只练收藏</a>` : '';
   app.innerHTML = `
   <h1>${heading}</h1><p class="sub">共匹配 ${res.total.toLocaleString()} 题 · 点击查看全部深度标注</p>
-  ${f.kadian ? `<div class="askmodel" style="margin-bottom:12px">🎯 限定考点：<b>${esc(f.kadian.split('/').pop())}</b>（共 ${res.total.toLocaleString()} 题，与考点导航一致）<a class="linkback" href="#/browse" style="margin-left:10px">清除</a></div>` : ''}
+  ${f.kadian ? `<div class="askmodel" style="margin-bottom:12px">限定考点：<b>${esc(f.kadian.split('/').pop())}</b>（共 ${res.total.toLocaleString()} 题，与考点导航一致）<a class="linkback" href="#/browse" style="margin-left:10px">清除</a></div>` : ''}
   <div class="card" style="margin-bottom:16px">
-    <h2 style="margin-top:0">🔍 统一筛选</h2>
+    <h2 style="margin-top:0">统一筛选</h2>
     <div class="filters">
       <label class="fld">关键词<input id="b-q" size="22" placeholder="题干 / 考点关键字" value="${esc(f.q)}"></label>
       <label class="fld">模块<select id="b-mod"><option value="">全部</option>
@@ -1188,7 +1527,7 @@ async function viewBrowse(extra) {
         ${fac.regions.map(r => `<option ${f.region === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
       <label class="fld">年份<select id="b-year"><option value="">全部</option>
         ${fac.years.map(y => `<option ${f.year === y ? 'selected' : ''}>${esc(y)}</option>`).join('')}</select></label>
-      <label class="inline-check"><input type="checkbox" id="b-show-ans"> 显示答案</label>
+      <label class="inline-check"><input type="checkbox" id="b-show-ans">显示答案</label>
       <button class="btn" id="b-go">筛选 / 搜索</button>
     </div>
     <div id="search-hist" class="chipset" style="margin:6px 0 12px"></div>
@@ -1203,7 +1542,7 @@ async function viewBrowse(extra) {
       <td data-label="答案" class="c-ans answer-col"><span style="color:var(--ok);font-weight:800" class="ans-val">${esc(r.answer)}</span></td>
       <td data-label="对/错"><span style="color:var(--ok)">${r.correct || 0}</span>/<span style="color:var(--bad)">${r.wrong || 0}</span></td>
       <td data-label="状态"><span class="tag ${esc(r.status)}">${{ new: '未学', learning: '学习中', review: '复习中' }[r.status] || r.status}</span></td>
-      <td data-label="下次复习">${r.status === 'new' ? '—' : esc(r.due) + (r.due <= BOOT.today ? ' ⏰' : '')} ${r.interval ? '<span class="tag">' + r.interval + 'd</span>' : ''}</td>
+      <td data-label="下次复习">${r.status === 'new' ? '—' : esc(r.due) + (r.due <= BOOT.today ? ' ' : '')} ${r.interval ? '<span class="tag">' + r.interval + 'd</span>' : ''}</td>
       <td data-label="收藏">${r.fav ? '★' : ''}</td>
       <td class="c-act"><a class="linkback" href="#/detail?id=${r.id}" onclick="event.stopPropagation()">详情</a></td></tr>`).join('')}
   </tbody></table></div>
@@ -1263,14 +1602,14 @@ async function viewWrongbook() {
     <td data-label="地区">${esc(r.region)}</td><td data-label="年份">${esc(r.year)}</td>
     <td data-label="答案" class="c-ans"><span style="color:var(--ok);font-weight:800" class="ans-val">${esc(r.answer)}</span></td>
     <td data-label="错次"><span class="tag learning">错 ${r.wrong || 0}</span></td>
-    <td data-label="下次复习">${r.status === 'new' ? '—' : esc(r.due) + (r.due <= BOOT.today ? ' ⏰' : '')}</td>
+    <td data-label="下次复习">${r.status === 'new' ? '—' : esc(r.due) + (r.due <= BOOT.today ? ' ' : '')}</td>
     <td class="c-act"><a class="linkback" href="#/detail?id=${r.id}" onclick="event.stopPropagation()">详情</a></td></tr>`).join('');
   app.innerHTML = `
   <h1>错题本</h1><p class="sub">答错的题会自动收集到这里。在两个不同自然日连续答对后，将自动移出待重练队列。</p>
   <div class="grid g3">
-    <div class="card kpi bad"><div class="n">${st.total}</div><div class="l">📕 错题总数</div></div>
-    <div class="card kpi ok"><div class="n">${st.mastered}</div><div class="l">✅ 已掌握</div></div>
-    <div class="card kpi warn"><div class="n">${st.pending}</div><div class="l">🔁 待重练</div></div>
+    <div class="card kpi bad"><div class="n">${st.total}</div><div class="l">错题总数</div></div>
+    <div class="card kpi ok"><div class="n">${st.mastered}</div><div class="l">✓ 已掌握</div></div>
+    <div class="card kpi warn"><div class="n">${st.pending}</div><div class="l">待重练</div></div>
   </div>
   <div class="center" style="padding:26px">
     <div class="row">
@@ -1300,7 +1639,7 @@ function pager(total, page, f) {
     ${page > 1 ? `<a class="btn ghost" href="${mk(page - 1)}">← 上一页</a>` : ''}
     <span>第 ${page} / ${pages.toLocaleString()} 页</span>
     <span class="jump" style="display:inline-flex;align-items:center;gap:6px">
-      跳至 <input id="pg-jump" type="number" min="1" max="${pages}" value="${page}" aria-label="跳转到页码" style="width:72px"> 页
+      跳至 <input id="pg-jump" type="number" min="1" max="${pages}" value="${page}" aria-label="跳转到页码" style="width:72px">页
       <button class="btn sm" id="pg-go" aria-label="确认跳转">跳转</button></span>
     ${page < pages ? `<a class="btn ghost" href="${mk(page + 1)}">下一页 →</a>` : ''}</div>`;
   // 跳页：越界拦截并提示；绑定在下一个事件循环，确保 DOM 已插入
@@ -1309,7 +1648,7 @@ function pager(total, page, f) {
     if (!inp || !btn) return;
     btn.onclick = () => {
       const v = Math.floor(+inp.value);
-      if (!v || v < 1 || v > pages) { toast('页码需在 1 – ' + pages.toLocaleString() + ' 之间', 'error'); inp.value = page; return; }
+      if (!v || v < 1 || v > pages) { toast('页码需在 1 – ' + pages.toLocaleString() + '之间', 'error'); inp.value = page; return; }
       if (v === page) return;
       location.hash = mk(v);
     };
@@ -1326,7 +1665,7 @@ async function viewPending() {
   let d; try { d = await API('/api/attempts?pending=1'); } catch (e) { return fatal(e); }
   const items = d.items || [];
   if (!items.length) {
-    app.innerHTML = `<div class="empty"><div class="big">✅</div><h2>没有待自评的题</h2>
+    app.innerHTML = `<div class="empty"><div class="big">✓</div><h2>没有待自评的题</h2>
       <p>所有作答都已完成自评，记录已计入复习计划。</p>
       <div class="row"><a class="btn ok" href="#/study">练习新题</a><a class="btn" href="#/">返回总览</a></div></div>`;
     return;
@@ -1393,7 +1732,7 @@ async function viewDetail(id) {
     <span class="tag">${esc(c.region)} ${esc(c.year)}</span>
     <span class="tag ${esc(s ? s.status : 'new')}">${{ new: '未学', learning: '学习中', review: '复习中' }[s ? s.status : 'new'] || ''}</span>
     <span class="tag">下次复习 ${s ? esc(s.due) : '—'}</span>
-    ${c.doubt ? (c.doubt_status === 'resolved' ? '<span class="tag review" id="d-doubt-tag">✓ 疑点已复核</span>' : '<span class="tag learning" id="d-doubt-tag">❓ 疑点待复核</span>') : ''}
+    ${c.doubt ? (c.doubt_status === 'resolved' ? '<span class="tag review" id="d-doubt-tag">✓ 疑点已复核</span>' : '<span class="tag learning" id="d-doubt-tag">疑点待复核</span>') : ''}
   </div>
   <h1>${esc(safeTitle(c.kadian))}</h1>
   <p class="sub">${esc(c.paper || '')}</p>
@@ -1401,24 +1740,24 @@ async function viewDetail(id) {
     <button class="qtool ${c.fav ? 'on' : ''}" id="d-fav">${c.fav ? '★ 已收藏' : '☆ 收藏'}</button>
     <button class="qtool ${c.doubt_status === 'resolved' ? 'on' : ''}" id="d-doubt">${c.doubt_status === 'resolved' ? '撤销复核' : '标记已复核'}</button>
   </div>
-  ${c.ask_model ? `<div class="askmodel">💡 问法模型：${esc(c.ask_model)}</div>` : ''}
-  ${c.material ? `<details open class="material-wrap"><summary style="cursor:pointer;color:var(--brand);margin-bottom:8px">📄 给定材料</summary><div class="material">${c.material}</div></details>` : ''}
+  ${c.ask_model ? `<div class="askmodel">问法模型：${esc(c.ask_model)}</div>` : ''}
+  ${c.material ? `<details open class="material-wrap"><summary style="cursor:pointer;color:var(--brand);margin-bottom:8px">给定材料</summary><div class="material">${c.material}</div></details>` : ''}
   <div class="stem">${c.stem}</div>
   <div class="opts">${c.options.map(o => `<div class="opt ${o.is_answer ? 'show-ans' : ''}">
     <span class="k">${o.key}</span><span class="body">${optBody(o)}</span>
     ${o.is_answer ? '<span style="color:var(--ok);font-weight:800">✔</span>' : ''}</div>`).join('')}</div>
   <div class="answer-line right">正确答案：${esc(c.answer)}</div>
-  <div class="note-box"><h4>📝 我的笔记</h4>
+  <div class="note-box"><h4>我的笔记</h4>
     <textarea id="d-note">${esc(c.note || '')}</textarea>
     <div class="row"><span class="note-saved" id="d-note-saved">${c.note_updated ? '上次保存 ' + esc(fmtNoteTime(c.note_updated)) : ''}</span>
     <button class="btn sm ok" id="d-note-save">保存笔记</button></div></div>
   <div class="reveal">
-    ${c.mother ? `<div class="sec mother"><h4>🧩 母题抽象</h4>${inlineMd(c.mother)}</div>` : ''}
-    ${c.reasoning ? `<div class="sec"><h4>🔗 推理链</h4>${inlineMd(c.reasoning)}</div>` : ''}
-    ${c.fastest ? `<div class="sec fastest"><h4>⚡ 最快解法</h4>${inlineMd(c.fastest)}</div>` : ''}
-    ${c.pitfalls ? `<div class="sec pitfalls"><h4>⚠ 易错点</h4>${inlineMd(c.pitfalls)}</div>` : ''}
-    ${c.analysis ? `<div class="sec"><h4>📘 官方解析</h4>${c.analysis}</div>` : ''}
-    ${c.doubt ? `<div class="sec doubt"><h4>❓ 疑点待复核</h4>${inlineMd(c.doubt)}</div>` : ''}
+    ${c.mother ? `<div class="sec mother"><h4>母题抽象</h4>${inlineMd(c.mother)}</div>` : ''}
+    ${c.reasoning ? `<div class="sec"><h4>推理链</h4>${inlineMd(c.reasoning)}</div>` : ''}
+    ${c.fastest ? `<div class="sec fastest"><h4>最快解法</h4>${inlineMd(c.fastest)}</div>` : ''}
+    ${c.pitfalls ? `<div class="sec pitfalls"><h4>注意：易错点</h4>${inlineMd(c.pitfalls)}</div>` : ''}
+    ${c.analysis ? `<div class="sec"><h4>官方解析</h4>${c.analysis}</div>` : ''}
+    ${c.doubt ? `<div class="sec doubt"><h4>疑点待复核</h4>${inlineMd(c.doubt)}</div>` : ''}
   </div>
   <div class="row" style="margin-top:20px">
     <a class="btn ok" href="#/study?module=${encodeURIComponent(c.module)}&category=${encodeURIComponent(c.category)}&kadian=${encodeURIComponent(c.kadian)}">按此考点练习同类题</a>
@@ -1441,7 +1780,7 @@ async function viewDetail(id) {
     b.textContent = resolved ? '撤销复核' : '标记已复核';
     // 同步 qhead 里的独立状态标签，避免动作与状态粘连在同一按钮上
     const tag = document.getElementById('d-doubt-tag');
-    if (tag) { tag.className = 'tag ' + (resolved ? 'review' : 'learning'); tag.textContent = resolved ? '✓ 疑点已复核' : '❓ 疑点待复核'; }
+    if (tag) { tag.className = 'tag ' + (resolved ? 'review' : 'learning'); tag.textContent = resolved ? '✓ 疑点已复核' : '疑点待复核'; }
   };
 }
 
@@ -1478,7 +1817,7 @@ async function viewKadian() {
     ${res.rows.map(r => `<div class="card kd-card" onclick="goKadianBrowse('${enc(r.kd)}')">
       <div class="row" style="justify-content:space-between"><b>${esc(safeTitle((r.kd || '').split('/').pop()).slice(0, 34))}</b><span class="tag">${r.n} 题</span></div>
       <div class="sub" style="margin:6px 0">${esc(r.module || r.m)}/${esc(r.category || r.c)}</div>
-      ${r.mother ? `<div style="font-size:13px;color:var(--purple)">🧩 ${esc(String(r.mother).replace(/[#*>`]/g, '').slice(0, 120))}…</div>` : ''}
+      ${r.mother ? `<div style="font-size:13px;color:var(--purple)"> ${esc(String(r.mother).replace(/[#*>`]/g, '').slice(0, 120))}…</div>` : ''}
       </div>`).join('')}
   </div>
   <div class="pager" style="margin-top:16px">
@@ -1501,7 +1840,7 @@ function goKadianBrowse(kd) { location.hash = '#/browse?kadian=' + kd; }
 /* ---------- Markdown-lite 解析区（第 9 条） ----------
    题库解析字段混有 HTML、Obsidian callout、Markdown 标题/列表/加粗/引用。
    这里只做展示层轻量渲染：保留题图中的 HTML <img>，把 Markdown 标记转成结构，
-   不再把 '>'、'**'、'[!warning]' 原文直接露给用户。 */
+   不再把 '>'、'**'、'[!warning]'原文直接露给用户。 */
 function mdInline(s) {
   return String(s || '').split(/(<[^>]*>)/g).map(part => {
     if (/^<[^>]*>$/.test(part)) return part;   // 保留题库自带 HTML（公式图等）
@@ -1528,7 +1867,7 @@ function inlineMd(t) {
   const out = []; let i = 0;
   while (i < lines.length) {
     const line = lines[i];
-    // Obsidian callout：支持 '> [!warning] 标题' 和裸 '[!warning] 标题'
+    // Obsidian callout：支持 '> [!warning] 标题'和裸 '[!warning] 标题'
     const cm = line.match(/^\s*(?:>\s*)?\[!([^\]]+)\]\s*(.*)$/);
     if (cm) {
       const type = cm[1].trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'note';
@@ -1543,7 +1882,7 @@ function inlineMd(t) {
       out.push(`<div class="md-callout callout-${esc(type)}"><div class="md-callout-title">${mdInline(title)}</div><div class="md-callout-body">${inlineMd(body.join('\n'))}</div></div>`);
       continue;
     }
-    // 普通引用块：把 '>' 转成真正的 blockquote
+    // 普通引用块：把 '>'转成真正的 blockquote
     if (/^\s*>\s?/.test(line)) {
       const body = [];
       while (i < lines.length && /^\s*>\s?/.test(lines[i])) { body.push(lines[i].replace(/^\s*>\s?/, '')); i++; }
@@ -1574,8 +1913,8 @@ function inlineMd(t) {
 function stripCallouts(t) {
   if (!t) return t;
   let s = String(t);
-  // 1) 纯文本层面先剔除 '>' 引用行（Obsidian callout 形如 '> [!warning] 疑点…'）。
-  //    必须先于 innerHTML 处理：innerHTML 会把 '>' 序列化成 '&gt;'，导致后续正则漏网。
+  // 1) 纯文本层面先剔除 '>'引用行（Obsidian callout 形如 '> [!warning] 疑点…'）。
+  //    必须先于 innerHTML 处理：innerHTML 会把 '>'序列化成 '&gt;'，导致后续正则漏网。
   s = s.replace(/^[ \t]*>[^\n]*(?:\n[ \t]*>[^\n]*)*/gm, '');
   // 2) 兜底：整行含强解析信号的裸解析段落（不带 callout 标记也会剧透）
   s = s.split('\n').filter(line => {
@@ -1644,7 +1983,7 @@ async function viewMaterials() {
   </div>
   <div class="grid g2" style="margin-top:16px">
     ${slice.map((r, i) => `<div class="card kd-card" onclick="startMat(${i})">
-      <div class="row" style="justify-content:space-between"><b>📄 材料组 ${r.image_only ? '<span class="tag">图表</span>' : ''}</b><span class="tag">${r.n} 题</span></div>
+      <div class="row" style="justify-content:space-between"><b>材料组 ${r.image_only ? '<span class="tag">图表</span>' : ''}</b><span class="tag">${r.n} 题</span></div>
       <div class="sub" style="margin:8px 0;line-height:1.5">${esc(r.snippet)}</div>
       <div class="row"><span class="btn sm ghost">整组开练 →</span></div>
     </div>`).join('')}
@@ -1683,7 +2022,7 @@ async function viewDoubts() {
       ${r.ds_status === 'resolved' ? '<span class="tag review">✓ 已复核</span>' : '<span class="tag learning">待复核</span>'}
     </div>
     <div class="sub" style="margin:4px 0">${esc((r.kadian || '').split('/').pop().slice(0, 40))}</div>
-    <div class="reveal" style="margin-top:8px"><div class="sec doubt"><h4>❓ 疑点</h4>${inlineMd(r.doubt)}</div></div>
+    <div class="reveal" style="margin-top:8px"><div class="sec doubt"><h4>疑点</h4>${inlineMd(r.doubt)}</div></div>
     <div class="row" style="margin-top:10px">
       <a class="linkback" href="#/detail?id=${r.id}">查看完整题</a>
       <button class="btn sm ${r.ds_status === 'resolved' ? 'ghost' : 'ok'}" onclick="markDoubt(${r.id}, '${r.ds_status === 'resolved' ? '' : 'resolved'}', this)">
@@ -1751,7 +2090,7 @@ function viewExam() {
     const answered = draft.items.filter(x => x.chosen).length;
     const left = Math.max(0, Math.floor((draft.deadline - Date.now()) / 1000));
     draftHtml = `<div class="card" style="max-width:640px;border-color:var(--warn)">
-      <b>⏸ 有一场未完成的模考</b>
+      <b>有一场未完成的模考</b>
       <p class="sub" style="margin:6px 0 12px">${esc(draft.title)} · 共 ${draft.items.length} 题，已答 ${answered} 题，剩余 ${fmt(left)}</p>
       <div class="row" style="gap:8px">
         <button class="btn ok" id="e-resume">▶ 继续这场考试</button>
@@ -1771,7 +2110,7 @@ function viewExam() {
       <label class="fld">题量<input id="e-n" type="number" value="${lastCfg && lastCfg.n ? +lastCfg.n : 10}" min="5" max="60" style="width:90px"></label>
       <label class="fld">时长(分钟)<input id="e-t" type="number" value="${lastCfg && lastCfg.minutes ? +lastCfg.minutes : 15}" min="1" max="180" style="width:90px"></label>
     </div>
-    <div class="row"><button class="btn big warn" id="e-go">▶ 开始模考</button></div>
+    <div class="row"><button class="btn big" id="e-go">开始模考</button></div>
   </div>
   <h2>历史记录</h2>
   <div class="card" style="padding:0;overflow:auto" id="e-hist"><div class="loading">加载历史…</div></div>`;
@@ -1823,13 +2162,13 @@ async function startExam(cfg) {
   // 第 13 条：一次请求返回整卷完整卡（reveal=1），不再 N+1 逐题拉解析。
   p.set('reveal', '1');
   let res; try { res = await API('/api/next?' + p); } catch (e) { return fatal(e); }
-  if (!res.cards.length) { app.innerHTML = `<div class="empty"><div class="big">📭</div><h2>该范围没有可组的新题</h2>
+  if (!res.cards.length) { app.innerHTML = `<div class="empty"><div class="big">暂无</div><h2>该范围没有可组的新题</h2>
     <div class="row"><a class="btn" href="#/exam">返回</a></div></div>`; return; }
   state.exam = {
     items: res.cards.map(c => ({ card: c, chosen: null })),
     cur: 0, total: res.cards.length,
     deadline: Date.now() + cfg.minutes * 60 * 1000,
-    minutes: cfg.minutes, submitted: false, title: (cfg.module || '全模块') + ' 模考',
+    minutes: cfg.minutes, submitted: false, title: (cfg.module || '全模块') + '模考',
     examKey: uuidv4(),   // 排雷批2：卷级幂等键，草稿持久化，重复交卷不双计
     cfg: { module: cfg.module || '', category: cfg.category || '', n: cfg.n, minutes: cfg.minutes },
   };
@@ -1886,7 +2225,7 @@ function renderExam() {
   <div class="exam-timer"><div><b style="font-size:15px">模拟考试 · ${esc(E.title)}</b><div class="sub" style="margin:2px 0 0">第 ${E.cur + 1} / ${E.total} 题</div></div>
     <div style="text-align:right"><div class="t" id="ex-time">--:--</div><div class="sub" style="margin:0">剩余时间</div></div></div>
   <div class="exam-nav">${E.items.map((x, i) => `<button class="exam-dot ${x.chosen ? 'answered' : ''} ${i === E.cur ? 'cur' : ''}" onclick="examGoto(${i})">${i + 1}</button>`).join('')}</div>
-  ${c.material ? `<details open class="material-wrap"><summary style="cursor:pointer;color:var(--brand);margin-bottom:8px">📄 给定材料 <span class="m-hint">（疑点提示将在作答后显示）</span></summary><div class="material" style="max-height:340px">${stripCallouts(c.material)}</div></details>` : ''}
+  ${c.material ? `<details open class="material-wrap"><summary style="cursor:pointer;color:var(--brand);margin-bottom:8px">给定材料 <span class="m-hint">（疑点提示将在作答后显示）</span></summary><div class="material" style="max-height:340px">${stripCallouts(c.material)}</div></details>` : ''}
   <div class="qhead"><span class="tag">${esc(c.module)}/${esc(c.category)}</span><span class="tag">${esc((c.kadian || '').split('/').pop().slice(0, 22))}</span></div>
   <div class="stem exam-q">${c.stem || '<i>（题干为图片）</i>'}</div>
   <div class="opts">${c.options.map(o => `<div class="opt ${it.chosen === o.key ? 'sel' : ''}" data-key="${o.key}">
@@ -1895,7 +2234,7 @@ function renderExam() {
     <button class="btn ghost" ${E.cur === 0 ? 'disabled' : ''} onclick="examGoto(${E.cur - 1})">← 上一题</button>
     <div class="row">
       ${E.cur < E.total - 1 ? `<button class="btn" onclick="examGoto(${E.cur + 1})">下一题 →</button>` : ''}
-      <button class="btn ok" onclick="examSubmit(false)">✅ 交卷</button>
+      <button class="btn ok" onclick="examSubmit(false)">✓ 交卷</button>
     </div>
   </div>`;
   examTick();
@@ -1915,9 +2254,9 @@ function examConfirmBlank(blank, total) {
   return new Promise(resolve => {
     const answered = total - blank;
     const m = openModal(`
-      <h2 style="margin-top:0">${blank > 0 ? '⚠️ 还有 ' + blank + ' 题未作答' : '🎯 确认交卷'}</h2>
-      <p class="sub" style="margin-bottom:6px">本卷共 ${total} 题，已作答 <b style="color:var(--ok)">${answered}</b> 题${blank > 0 ? `，未作答 <b style="color:var(--warn)">${blank}</b> 题` : ''}。</p>
-      ${blank > 0 ? `<p class="sub" style="margin-bottom:14px;font-size:12px">未作答的题按 <b>0 分</b> 计入总分，<b>不会</b>写入错题本，也不影响记忆曲线安排。</p>` : '<p class="sub" style="margin-bottom:14px"></p>'}
+      <h2 style="margin-top:0">${blank > 0 ? '注意：还有 ' + blank + '题未作答' : '确认交卷'}</h2>
+      <p class="sub" style="margin-bottom:6px">本卷共 ${total} 题，已作答 <b style="color:var(--ok)">${answered}</b>题${blank > 0 ? `，未作答 <b style="color:var(--warn)">${blank}</b>题` : ''}。</p>
+      ${blank > 0 ? `<p class="sub" style="margin-bottom:14px;font-size:12px">未作答的题按 <b>0 分</b>计入总分，<b>不会</b>写入错题本，也不影响记忆曲线安排。</p>` : '<p class="sub" style="margin-bottom:14px"></p>'}
       <div class="row" style="gap:8px">
         <button class="btn ghost" id="ec-cancel" style="flex:1" data-modal-close>继续作答</button>
         <button class="btn ok" id="ec-ok" style="flex:1">${blank > 0 ? '仍要交卷' : '交卷'}</button>
@@ -1954,7 +2293,7 @@ async function examSubmit(auto) {
   const answered = E.items.filter(x => x.chosen).length;
   app.innerHTML = `
   <div class="exam-result card">
-    <div class="sub" style="margin-bottom:6px">${auto ? '⏰ 时间到，已自动交卷' : '🎉 交卷成功'}</div>
+    <div class="sub" style="margin-bottom:6px">${auto ? '时间到，已自动交卷' : '交卷成功'}</div>
     <div class="score" style="color:${res.score >= 60 ? 'var(--ok)' : 'var(--warn)'}">${res.score}</div>
     <div class="sub">得分</div>
     <div class="row" style="justify-content:center;margin:16px 0">
@@ -1980,7 +2319,7 @@ function examReview() {
     return `<div class="card" style="margin-bottom:12px">
       <div class="row" style="justify-content:space-between"><b>第 ${i + 1} 题</b>
         <span class="tag ${ok ? 'review' : 'learning'}">${ok ? '✓ 正确' : (x.chosen ? '✗ 选' + x.chosen + '，应' + c.answer : '未作答，应' + c.answer)}</span></div>
-      ${c.material ? `<details class="material-wrap" style="margin:8px 0"><summary style="cursor:pointer;color:var(--brand)">📄 给定材料</summary><div class="material">${c.material}</div></details>` : ''}
+      ${c.material ? `<details class="material-wrap" style="margin:8px 0"><summary style="cursor:pointer;color:var(--brand)">给定材料</summary><div class="material">${c.material}</div></details>` : ''}
       <div class="stem" style="margin:10px 0">${c.stem}</div>
       <div class="opts">${c.options.map(o => `<div class="opt ${o.is_answer ? 'show-ans' : ''} ${x.chosen === o.key && !o.is_answer ? 'wrong' : ''}">
         <span class="k">${o.key}</span><span class="body">${optBody(o)}</span>
@@ -2020,30 +2359,41 @@ async function viewStats() {
   }
   const goalPct = sk.goal ? Math.min(100, Math.round(sk.today / sk.goal * 100)) : 0;
   const maxAcc = (a) => { const t = (a.c || 0) + (a.w || 0); return t ? Math.round(a.c / t * 100) : 0; };
+  // 首次使用不铺满空热力图和空图表：先给出清晰的起步引导。
+  if (!st.learned && !st.pending_attempts && !sk.current && !sk.best) {
+    app.innerHTML = `
+    <div class="page-narrow">
+    <h1>数据统计</h1><p class="sub">学习节奏 · 正确率 · 薄弱考点，一眼看清</p>
+    <div class="card empty stats-empty">
+      <div class="big" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M4 24V15M11 24V5M18 24v-8M25 24V9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></div>
+      <h2>还没有学习数据</h2>
+      <p class="sub">完成第一组练习并自评后，这里会显示学习热力图、各模块正确率和薄弱考点。</p>
+      <div class="row"><a class="btn" href="#/study">开始第一组练习 <span aria-hidden="true">→</span></a></div>
+    </div>
+    </div>`;
+    return;
+  }
   app.innerHTML = `
   <h1>数据统计</h1><p class="sub">学习节奏 · 正确率 · 薄弱考点，一眼看清</p>
   <div class="grid g4">
-    <div class="card kpi ok"><div class="n">${sk.current}</div><div class="l">🔥 连续打卡(天)</div></div>
-    <div class="card kpi purple"><div class="n">${sk.best}</div><div class="l">🏆 最长连续(天)</div></div>
-    <div class="card kpi brand"><div class="n">${st.studied_today}</div><div class="l">✅ 今日已练</div></div>
-    <div class="card kpi warn"><div class="n">${st.wrong}</div><div class="l">📕 错题总数</div></div>
+    <div class="card kpi ok"><div class="n">${sk.current}</div><div class="l">连续打卡（天）</div></div>
+    <div class="card kpi purple"><div class="n">${sk.best}</div><div class="l">最长连续（天）</div></div>
+    <div class="card kpi num-brand"><div class="n">${st.studied_today}</div><div class="l">今日已练</div></div>
+    <div class="card kpi warn"><div class="n">${st.wrong}</div><div class="l">错题总数</div></div>
   </div>
   <div class="card" style="margin-top:16px">
     <div class="ring-row">
       <div class="ring" style="--v:${goalPct}"><div class="in"><b>${sk.today}/${sk.goal}</b><span>今日目标</span></div></div>
       <div>
         <h2 style="margin:0 0 8px">每日目标</h2>
-        <p class="sub" style="margin:0 0 12px">当前每天目标 <b>${sk.goal}</b> 题</p>
-        <div class="row">
-          <input id="g-in" type="number" min="1" max="500" value="${sk.goal}" style="width:100px">
-          <button class="btn sm" id="g-set">更新目标</button>
-        </div>
+        <p class="sub" style="margin:0 0 12px">当前每天目标 <b>${sk.goal}</b>题</p>
+        <a class="btn ghost sm" href="#/settings">调整每日目标</a>
       </div>
     </div>
   </div>
   <h2>练习热力图（近半年）</h2>
   <div class="card"><div class="heat-wrap"><div class="heat-grid">${cells.join('')}</div></div>
-    <div class="heat-legend">少 <span class="heat-cell"></span><span class="heat-cell l1"></span><span class="heat-cell l2"></span><span class="heat-cell l3"></span><span class="heat-cell l4"></span> 多</div></div>
+    <div class="heat-legend">少 <span class="heat-cell"></span><span class="heat-cell l1"></span><span class="heat-cell l2"></span><span class="heat-cell l3"></span><span class="heat-cell l4"></span>多</div></div>
   <h2>各模块正确率</h2>
   <div class="card">
     ${acc.module.map(a => { const pc = maxAcc(a); return `<div class="acc-row">
@@ -2065,18 +2415,14 @@ async function viewStats() {
       <div class="sub" style="margin:4px 0 0">正确率 ${r.acc}%</div>
     </div>`).join('') || '<div class="sub">还没有练过错题，暂无薄弱点</div>'}
   </div>`;
-  document.getElementById('g-set').onclick = async () => {
-    const el = document.getElementById('g-in');
-    const v = boundedInt(el, 1, 500, '每日目标'); if (v === null) return;
-    await POST('/api/goal', { value: v }); viewStats();
-  };
 }
 
 /* ---------- settings ---------- */
 function viewSettings() {
   app.innerHTML = `
+  <div class="page-narrow">
   <h1>设置</h1><p class="sub">外观与学习习惯</p>
-  <div class="card" style="max-width:640px">
+  <div class="card">
     <h2 style="margin-top:0">外观</h2>
     <div style="margin:14px 0">
       <div class="sub" style="margin-bottom:8px">主题 · 当前：<b id="st-theme-name"></b>（顶栏按钮也可快速循环）</div>
@@ -2103,37 +2449,38 @@ function viewSettings() {
       <button class="btn ghost" id="st-focus"></button>
     </div>
   </div>
-  <div class="card" style="max-width:640px;margin-top:16px">
+  <div class="card" style="margin-top:16px">
     <h2 style="margin-top:0">每日目标</h2>
     <div class="row"><input id="st-goal" type="number" min="1" max="500" style="width:100px"><button class="btn" id="st-goal-save">保存</button>
       <span class="sub" id="st-goal-cur" style="margin:0"></span></div>
   </div>
-  <div class="card" style="max-width:640px;margin-top:16px">
-    <h2 style="margin-top:0">📤 数据导出</h2>
+  <div class="card" style="margin-top:16px">
+    <h2 style="margin-top:0">数据导出</h2>
     <p class="sub" style="margin:0 0 12px">将错题本 / 笔记导出为 Markdown 文件，可粘贴到 Obsidian、Notion 等笔记软件。导出内容仅含当前账号数据。</p>
     <div class="row">
-      <button class="btn" id="st-exp-wb">📕 导出错题本 (.md)</button>
-      <button class="btn" id="st-exp-note">📝 导出笔记 (.md)</button>
+      <button class="btn ghost" id="st-exp-wb">导出错题本 (.md)</button>
+      <button class="btn ghost" id="st-exp-note">导出笔记 (.md)</button>
     </div>
   </div>
-    <div class="card" style="max-width:640px;margin-top:16px">
-    <h2 style="margin-top:0">👤 账号管理</h2>
+    <div class="card" style="margin-top:16px">
+    <h2 style="margin-top:0">账号管理</h2>
     <div class="row" style="justify-content:space-between;gap:16px;flex-wrap:wrap">
-      <div>当前账号：<b id="st-user">—</b>${(ME && ME.username) ? '（用户名 ' + esc(ME.username) + '）' : ''}<br><span class="sub" style="margin:4px 0 0">${(ME && ME.anon) ? '游客模式：学习数据保存在本浏览器对应的云端身份，清空浏览器数据后将无法恢复。' : '各账号的学习进度、收藏与笔记相互隔离，凭用户名 + 密码登录。'}</span></div>
+      <div>当前账号：<b id="st-user">—</b>${(ME && ME.username) ? '（用户名 ' + esc(ME.username) + '）' : ''}<br><span class="sub" style="margin:4px 0 0">${(ME && ME.anon) ? '游客模式：学习数据保存在 NAS 上并绑定当前浏览器，清除浏览器数据后将无法找回。' : '各账号的学习进度、收藏与笔记相互隔离，凭用户名 + 密码登录。'}</span></div>
       <div class="row">
         <button class="btn ghost" id="st-switch">切换账号</button>
-        <button class="btn" id="st-pw">修改密码</button>
-        <button class="btn" id="st-out">退出账号</button>
+        <button class="btn ghost" id="st-pw">修改密码</button>
+        <button class="btn ghost" id="st-out">退出账号</button>
         <button class="btn danger" id="st-del">删除当前账号</button>
         <button class="btn ok" id="st-upgrade">升级为正式账号</button>
       </div>
     </div>
     ${(ME && ME.anon) ? '<p class="sub" style="margin:10px 0 0">游客模式无需登录即可使用；如需跨设备同步或在其它浏览器继续学习，可「升级为正式账号」设定用户名与密码。</p>' : ''}
   </div>
-  <div class="card" style="max-width:640px;margin-top:16px">
+  <div class="card" style="margin-top:16px">
     <h2 style="margin-top:0">关于</h2>
     <p class="sub" style="margin:0">题库与学习数据均保存在服务端数据库，登录后使用。共 ${BOOT.total.toLocaleString()} 题。
     重新导入题库不影响已积累的复习进度、笔记与收藏。</p>
+  </div>
   </div>`;
   // 主题卡：点击设定并同步选中态（跟随系统随系统深浅切换）
   const syncThemeCards = () => {
@@ -2160,7 +2507,7 @@ function viewSettings() {
     const v = boundedInt(el, 1, 500, '每日目标'); if (v === null) return;
     await POST('/api/goal', { value: v });
     const s = await API('/api/streak'); document.getElementById('st-goal-cur').textContent = '今日 ' + s.today + '/' + s.goal;
-    toast('已保存每日目标：' + v + ' 题', 'success');
+    toast('已保存每日目标：' + v + '题', 'success');
   };
   // 功能5：导出 / 功能6：账号管理
   document.getElementById('st-exp-wb').onclick = async () => {
@@ -2188,7 +2535,7 @@ function viewSettings() {
 /* 游客账号升级为正式账号：设定用户名 + 密码，解除匿名 */
 function upgradeAccount() {
   const m = openModal(`
-    <h2 style="margin-top:0">🛡️ 升级为正式账号</h2>
+    <h2 style="margin-top:0">升级为正式账号</h2>
     <p class="sub" style="margin-bottom:14px">为游客身份设定用户名和密码后，即可在任何浏览器凭账号登录、继续你的学习进度（数据不变）。</p>
     <label class="fld" style="display:block;margin-bottom:8px">用户名<input id="up-user" size="20" autocomplete="username"></label>
     <label class="fld" style="display:block;margin-bottom:8px">密码（至少 6 位）<input id="up-pw" type="password" size="20" autocomplete="new-password"></label>
@@ -2211,7 +2558,7 @@ function upgradeAccount() {
 /* ---------- 主题 / 字号 / 专注（第二批：四主题系统） ---------- */
 const THEME_ORDER = ['A', 'B', 'C', 'D', 'auto'];
 const THEME_NAMES = { A: '清爽浅色', B: '深色夜读', C: '国风书卷', D: '活力刷题', auto: '跟随系统' };
-const THEME_ICONS = { A: '☀️', B: '🌙', C: '📜', D: '⚡', auto: '🌓' };
+const THEME_LABELS = { A: '浅色', B: '深色', C: '国风', D: '活力', auto: '自动' };
 function getTheme() {
   let t = '';
   try { t = localStorage.getItem('kg_theme_v2') || ''; } catch (e) { }
@@ -2234,7 +2581,7 @@ function applyTheme(t) {
   const real = resolveReal(t);
   document.documentElement.setAttribute('data-theme', real);
   const b = document.getElementById('theme-toggle');
-  if (b) { b.textContent = THEME_ICONS[t] || '🌓'; b.title = '主题：' + themeName(t) + '（点击切换）'; }
+  if (b) { b.textContent = THEME_LABELS[t] || '主题'; b.title = '主题：' + themeName(t) + '（点击切换）'; }
   // 顶栏/设置页主题名同步
   const tname = document.getElementById('st-theme-name'); if (tname) tname.textContent = themeName(t);
 }
@@ -2280,20 +2627,20 @@ function onLoginOk(d) {
 function showLogin(msg) {
   // 登录是未登录态唯一入口，不允许 Esc/遮罩/切路由随手关闭（dismissable:false）。
   const m = openModal(`
-    <h2 style="margin-top:0">🔐 考公脑库</h2>
+    <h2 style="margin-top:0">考公脑库</h2>
     <p class="sub" style="margin-bottom:14px">${msg ? esc(msg) + '<br>' : ''}登录后使用，各账号的学习数据相互隔离。</p>
-    <div class="row" style="gap:8px;margin-bottom:12px">
-      <button class="qtool on" id="lg-tab-login">登录</button>
-      <button class="qtool" id="lg-tab-reg">注册新账号</button>
+    <div class="row" style="gap:8px;margin-bottom:12px" role="group" aria-label="登录或注册方式">
+      <button type="button" class="qtool on" id="lg-tab-login" aria-pressed="true">登录</button>
+      <button type="button" class="qtool" id="lg-tab-reg" aria-pressed="false">注册新账号</button>
     </div>
     <label class="fld" style="display:block;margin-bottom:8px">用户名<input id="lg-user" size="20" autocomplete="username"></label>
     <label class="fld" style="display:block;margin-bottom:8px">密码<input id="lg-pw" type="password" size="20" autocomplete="current-password"></label>
-    <label class="fld" id="lg-name-wrap" style="display:none;margin-bottom:8px">昵称（可留空）<input id="lg-name" size="20" maxlength="12"></label>
-    <button class="btn ok" id="lg-go" style="width:100%">登录</button>
+    <label class="fld" id="lg-name-wrap" style="display:none;margin-bottom:8px">昵称（可留空）<input id="lg-name" size="20" maxlength="12" autocomplete="nickname"></label>
+    <button type="button" class="btn ok" id="lg-go" style="width:100%">登录</button>
     <div class="guest-sep"><span>或</span></div>
-    <button class="btn guest" id="lg-guest" style="width:100%">🚪 游客模式 · 免注册直接使用</button>
-    <p class="sub" style="margin:12px 0 0;font-size:12px">💡 首次使用点「注册新账号」。用户名 2-20 字，密码至少 6 位。<br>游客模式无需账号，进度仅保存在本浏览器对应的云端身份，清空浏览器数据后将无法恢复。</p>
-  `, { dismissable: false, focus: '#lg-user' });
+    <button type="button" class="btn guest" id="lg-guest" style="width:100%">游客模式 · 免注册直接使用</button>
+    <p class="sub" style="margin:12px 0 0;font-size:12px">首次使用请点「注册新账号」。用户名 2–20 字，密码至少 6 位。<br>游客进度保存在 NAS 上，并绑定当前浏览器；清除浏览器数据后将无法找回，重要进度请注册正式账号。</p>
+  `, { dismissable: false, focus: '#lg-user', label: '登录考公脑库' });
   const box = m.box;
   const $ = id => box.querySelector('#' + id);
   let mode = 'login';
@@ -2301,6 +2648,9 @@ function showLogin(msg) {
     mode = m;
     $('lg-tab-login').classList.toggle('on', m === 'login');
     $('lg-tab-reg').classList.toggle('on', m === 'reg');
+    $('lg-tab-login').setAttribute('aria-pressed', m === 'login' ? 'true' : 'false');
+    $('lg-tab-reg').setAttribute('aria-pressed', m === 'reg' ? 'true' : 'false');
+    $('lg-pw').setAttribute('autocomplete', m === 'login' ? 'current-password' : 'new-password');
     $('lg-go').textContent = m === 'login' ? '登录' : '注册并进入';
     $('lg-name-wrap').style.display = m === 'reg' ? 'block' : 'none';
   };
@@ -2347,12 +2697,12 @@ function showLogin(msg) {
 function showSetPassword(username) {
   // 强制流程弹窗，不允许随手关闭。
   const m = openModal(`
-    <h2 style="margin-top:0">🔑 为账号设置密码</h2>
+    <h2 style="margin-top:0">为账号设置密码</h2>
     <p class="sub" style="margin-bottom:14px">账号「${esc(username)}」还没有设置密码。请设置一个密码来保护你的学习记录，设置后其他人就无法进入你的账号。</p>
     <label class="fld" style="display:block;margin-bottom:8px">用户名<input id="sp-user" size="20" value="${esc(username)}"></label>
     <label class="fld" style="display:block;margin-bottom:8px">新密码（至少 6 位）<input id="sp-pw" type="password" size="20" autocomplete="new-password"></label>
     <button class="btn ok" id="sp-go" style="width:100%">设置密码并进入</button>
-    <p class="sub" style="margin:12px 0 0;font-size:12px">⚠️ 请尽快完成设置，在此之前任何知道你用户名的人都可能占用该账号。</p>
+    <p class="sub" style="margin:12px 0 0;font-size:12px">注意：请尽快完成设置，在此之前任何知道你用户名的人都可能占用该账号。</p>
   `, { dismissable: false, focus: '#sp-pw' });
   const box = m.box;
   const $ = id => box.querySelector('#' + id);
@@ -2377,15 +2727,15 @@ function showSetPassword(username) {
 function openUserMenu() {
   const anon = !!(ME && ME.anon);
   const m = openModal(`
-    <h2 style="margin-top:0">👤 账号</h2>
+    <h2 style="margin-top:0">账号</h2>
     <p class="sub" style="margin-bottom:14px">当前登录：<b>${esc((ME && ME.name) || '—')}</b>${(ME && ME.username) ? '（用户名 ' + esc(ME.username) + '）' : ''}</p>
     ${anon ? `<div class="card" style="background:var(--soft);border-color:var(--warn);margin-bottom:12px">
-      <p class="sub" style="margin:0 0 8px">⚠️ 当前是<b>游客身份</b>：学习数据绑定在本浏览器身份上，<b>退出会永久删除全部进度、错题与笔记，且无法恢复</b>。</p>
-      <button class="btn ok" id="um-upgrade" style="width:100%">🛡️ 先升级为正式账号（保留数据）</button>
+      <p class="sub" style="margin:0 0 8px">注意：当前是<b>游客身份</b>：学习数据绑定在本浏览器身份上，<b>退出会永久删除全部进度、错题与笔记，且无法恢复</b>。</p>
+      <button class="btn ok" id="um-upgrade" style="width:100%">先升级为正式账号（保留数据）</button>
     </div>` : ''}
-    ${anon ? '' : '<button class="btn" id="um-pw" style="width:100%;margin-bottom:8px">🔑 修改密码</button>'}
+    ${anon ? '' : '<button class="btn" id="um-pw" style="width:100%;margin-bottom:8px">修改密码</button>'}
     <button class="btn danger" id="um-out" style="width:100%;margin-bottom:8px">${anon ? '退出并删除游客数据' : '退出账号'}</button>
-    <a class="btn ghost" href="#/settings" style="width:100%;margin-bottom:8px" data-modal-close>⚙ 账号管理</a>
+    <a class="btn ghost" href="#/settings" style="width:100%;margin-bottom:8px" data-modal-close>账号管理</a>
     <button class="btn ghost" id="um-close" style="width:100%" data-modal-close>关闭</button>
   `, { focus: '#um-close' });
   const $ = id => m.box.querySelector('#' + id);
@@ -2396,7 +2746,7 @@ function openUserMenu() {
 
 function changePassword() {
   const m = openModal(`
-    <h2 style="margin-top:0">🔑 修改密码</h2>
+    <h2 style="margin-top:0">修改密码</h2>
     <label class="fld" style="display:block;margin-bottom:8px">原密码<input id="cp-old" type="password" size="20"></label>
     <label class="fld" style="display:block;margin-bottom:12px">新密码（至少 6 位）<input id="cp-new" type="password" size="20" autocomplete="new-password"></label>
     <div class="row" style="justify-content:flex-end">
@@ -2417,6 +2767,8 @@ function changePassword() {
 /* 退出账号：游客彻底删除数据，正式账号仅清本机凭证、数据保留在服务端 */
 async function logoutUser() {
   const anon = !!(ME && ME.anon);
+  const uid = ME && ME.id != null ? String(ME.id) : '';
+  const pending = pendingOutboxCount();
   let ok;
   if (anon) {
     // 文案与后端真实后果一致：游客退出会彻底删除该身份的全部数据。
@@ -2425,9 +2777,11 @@ async function logoutUser() {
       '游客身份无密码，退出后本浏览器对应的全部学习数据（复习进度、错题本、收藏、笔记、模考记录）将被永久删除且无法恢复。\n若想保留数据，请先取消并「升级为正式账号」。',
       '仍要退出并删除', '取消');
     if (!ok) { toast('已取消，数据未变动', 'success'); return; }
+    clearOutboxFor(uid);
   } else {
     ok = await confirmBox('退出当前账号？',
-      '你的学习数据仍安全保存在服务器上，之后用用户名和密码重新登录即可继续。', '退出', '取消');
+      '你的学习数据仍安全保存在服务器上，之后用用户名和密码重新登录即可继续。' +
+      (pending ? `\n注意：还有 ${pending} 条作答尚未同步，已暂存在本机；请尽快用同一账号重新登录，系统会继续重试。` : ''), '退出', '取消');
     if (!ok) return;
   }
   await authFetch('/api/auth/logout', {
@@ -2446,6 +2800,7 @@ async function doDeleteUser() {
   if (password === null) return;
   const r = await POST('/api/users/delete', { password });
   if (!r.ok) { toast(r.error || '删除失败', 'error'); return; }
+  clearOutboxFor(ME.id);
   setTok(''); ME = null;
   location.reload();
 }
@@ -2487,5 +2842,7 @@ async function doDeleteUser() {
 
   const un = document.getElementById('user-name'); if (un) un.onclick = () => openUserMenu();
   syncUserChip();
+  initOutboxSync();
+  flushOutbox();
   nav(); refreshSide();
 })();

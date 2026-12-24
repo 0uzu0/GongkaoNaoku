@@ -1,0 +1,1692 @@
+{
+  "desktop-dashboard-A": {
+    "theme": "A",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "scrollHeight": 1665,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 240,
+      "y": 0,
+      "w": 1192,
+      "h": 1665
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 1000
+    },
+    "navActive": {
+      "text": "总览面板",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "去补自评 →",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none",
+      "rect": {
+        "x": 1178,
+        "y": 148,
+        "w": 117,
+        "h": 46
+      }
+    },
+    "btnContrast": 4.95,
+    "navContrast": 4.95,
+    "sub": {
+      "text": "共 27,506 道行测真题 · 逐题深度标注 · 按记忆曲线安排复习",
+      "color": "rgb(92, 111, 122)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 274,
+        "y": 72,
+        "w": 1124,
+        "h": 22
+      }
+    },
+    "kpi": {
+      "text": "0",
+      "color": "rgb(23, 38, 46)"
+    },
+    "mainButtons": [
+      {
+        "text": "去补自评 →",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 46,
+        "contrast": 4.95
+      },
+      {
+        "text": "开始练习\n→",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 46,
+        "contrast": 4.95
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      }
+    ]
+  },
+  "desktop-dashboard-B": {
+    "theme": "B",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "scrollHeight": 1665,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 240,
+      "y": 0,
+      "w": 1192,
+      "h": 1665
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 1000
+    },
+    "navActive": {
+      "text": "总览面板",
+      "color": "rgb(8, 19, 31)",
+      "bg": "rgb(56, 189, 248)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "去补自评 →",
+      "color": "rgb(8, 19, 31)",
+      "bg": "rgb(56, 189, 248)",
+      "image": "none",
+      "rect": {
+        "x": 1178,
+        "y": 148,
+        "w": 117,
+        "h": 46
+      }
+    },
+    "btnContrast": 8.73,
+    "navContrast": 8.73,
+    "sub": {
+      "text": "共 27,506 道行测真题 · 逐题深度标注 · 按记忆曲线安排复习",
+      "color": "rgb(143, 161, 181)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 274,
+        "y": 72,
+        "w": 1124,
+        "h": 22
+      }
+    },
+    "kpi": {
+      "text": "0",
+      "color": "rgb(219, 228, 239)"
+    },
+    "mainButtons": [
+      {
+        "text": "去补自评 →",
+        "bg": "rgb(56, 189, 248)",
+        "color": "rgb(8, 19, 31)",
+        "h": 46,
+        "contrast": 8.73
+      },
+      {
+        "text": "开始练习\n→",
+        "bg": "rgb(56, 189, 248)",
+        "color": "rgb(8, 19, 31)",
+        "h": 46,
+        "contrast": 8.73
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(26, 37, 54)",
+        "color": "rgb(219, 228, 239)",
+        "h": 48,
+        "contrast": 12.01
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(26, 37, 54)",
+        "color": "rgb(219, 228, 239)",
+        "h": 48,
+        "contrast": 12.01
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(26, 37, 54)",
+        "color": "rgb(219, 228, 239)",
+        "h": 48,
+        "contrast": 12.01
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(26, 37, 54)",
+        "color": "rgb(219, 228, 239)",
+        "h": 48,
+        "contrast": 12.01
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(26, 37, 54)",
+        "color": "rgb(219, 228, 239)",
+        "h": 48,
+        "contrast": 12.01
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(26, 37, 54)",
+        "color": "rgb(219, 228, 239)",
+        "h": 48,
+        "contrast": 12.01
+      }
+    ]
+  },
+  "desktop-dashboard-C": {
+    "theme": "C",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "scrollHeight": 1665,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 240,
+      "y": 0,
+      "w": 1192,
+      "h": 1665
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 1000
+    },
+    "navActive": {
+      "text": "总览面板",
+      "color": "rgb(255, 248, 236)",
+      "bg": "rgb(166, 61, 47)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "去补自评 →",
+      "color": "rgb(255, 248, 236)",
+      "bg": "rgb(166, 61, 47)",
+      "image": "none",
+      "rect": {
+        "x": 1178,
+        "y": 148,
+        "w": 117,
+        "h": 46
+      }
+    },
+    "btnContrast": 5.97,
+    "navContrast": 5.97,
+    "sub": {
+      "text": "共 27,506 道行测真题 · 逐题深度标注 · 按记忆曲线安排复习",
+      "color": "rgb(111, 101, 83)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 274,
+        "y": 72,
+        "w": 1124,
+        "h": 22
+      }
+    },
+    "kpi": {
+      "text": "0",
+      "color": "rgb(46, 42, 34)"
+    },
+    "mainButtons": [
+      {
+        "text": "去补自评 →",
+        "bg": "rgb(166, 61, 47)",
+        "color": "rgb(255, 248, 236)",
+        "h": 46,
+        "contrast": 5.97
+      },
+      {
+        "text": "开始练习\n→",
+        "bg": "rgb(166, 61, 47)",
+        "color": "rgb(255, 248, 236)",
+        "h": 46,
+        "contrast": 5.97
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(250, 245, 233)",
+        "color": "rgb(46, 42, 34)",
+        "h": 48,
+        "contrast": 13.13
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(250, 245, 233)",
+        "color": "rgb(46, 42, 34)",
+        "h": 48,
+        "contrast": 13.13
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(250, 245, 233)",
+        "color": "rgb(46, 42, 34)",
+        "h": 48,
+        "contrast": 13.13
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(250, 245, 233)",
+        "color": "rgb(46, 42, 34)",
+        "h": 48,
+        "contrast": 13.13
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(250, 245, 233)",
+        "color": "rgb(46, 42, 34)",
+        "h": 48,
+        "contrast": 13.13
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(250, 245, 233)",
+        "color": "rgb(46, 42, 34)",
+        "h": 48,
+        "contrast": 13.13
+      }
+    ]
+  },
+  "desktop-dashboard-D": {
+    "theme": "D",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "scrollHeight": 1665,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 240,
+      "y": 0,
+      "w": 1192,
+      "h": 1665
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 1000
+    },
+    "navActive": {
+      "text": "总览面板",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(109, 40, 217)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "去补自评 →",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(109, 40, 217)",
+      "image": "none",
+      "rect": {
+        "x": 1178,
+        "y": 148,
+        "w": 117,
+        "h": 46
+      }
+    },
+    "btnContrast": 7.1,
+    "navContrast": 7.1,
+    "sub": {
+      "text": "共 27,506 道行测真题 · 逐题深度标注 · 按记忆曲线安排复习",
+      "color": "rgb(111, 109, 148)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 274,
+        "y": 72,
+        "w": 1124,
+        "h": 22
+      }
+    },
+    "kpi": {
+      "text": "0",
+      "color": "rgb(29, 27, 58)"
+    },
+    "mainButtons": [
+      {
+        "text": "去补自评 →",
+        "bg": "rgb(109, 40, 217)",
+        "color": "rgb(255, 255, 255)",
+        "h": 46,
+        "contrast": 7.1
+      },
+      {
+        "text": "开始练习\n→",
+        "bg": "rgb(109, 40, 217)",
+        "color": "rgb(255, 255, 255)",
+        "h": 46,
+        "contrast": 7.1
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(29, 27, 58)",
+        "h": 48,
+        "contrast": 16.53
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(29, 27, 58)",
+        "h": 48,
+        "contrast": 16.53
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(29, 27, 58)",
+        "h": 48,
+        "contrast": 16.53
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(29, 27, 58)",
+        "h": 48,
+        "contrast": 16.53
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(29, 27, 58)",
+        "h": 48,
+        "contrast": 16.53
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(29, 27, 58)",
+        "h": 48,
+        "contrast": 16.53
+      }
+    ]
+  },
+  "desktop-study-A": {
+    "theme": "A",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "scrollHeight": 1000,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 240,
+      "y": 0,
+      "w": 1192,
+      "h": 1000
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 1000
+    },
+    "navActive": {
+      "text": "开始练习",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "开始练习 →",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none",
+      "rect": {
+        "x": 295,
+        "y": 220,
+        "w": 136,
+        "h": 54
+      }
+    },
+    "btnContrast": 4.95,
+    "navContrast": 4.95,
+    "sub": {
+      "text": "选择范围后开始，系统按记忆曲线自动排入复习计划",
+      "color": "rgb(92, 111, 122)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 274,
+        "y": 72,
+        "w": 1124,
+        "h": 22
+      }
+    },
+    "kpi": null,
+    "mainButtons": [
+      {
+        "text": "开始练习 →",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 54,
+        "contrast": 4.95
+      }
+    ]
+  },
+  "desktop-browse-A": {
+    "theme": "A",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "scrollHeight": 2075,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 240,
+      "y": 0,
+      "w": 1192,
+      "h": 2075
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 1000
+    },
+    "navActive": {
+      "text": "真题浏览",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "筛选 / 搜索",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none",
+      "rect": {
+        "x": 1140,
+        "y": 201,
+        "w": 110,
+        "h": 43
+      }
+    },
+    "btnContrast": 4.95,
+    "navContrast": 4.95,
+    "sub": {
+      "text": "共匹配 27,506 题 · 点击查看全部深度标注",
+      "color": "rgb(92, 111, 122)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 274,
+        "y": 72,
+        "w": 1124,
+        "h": 22
+      }
+    },
+    "kpi": null,
+    "mainButtons": [
+      {
+        "text": "筛选 / 搜索",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 43,
+        "contrast": 4.95
+      },
+      {
+        "text": "跳转",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 33,
+        "contrast": 4.95
+      },
+      {
+        "text": "下一页 →",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      }
+    ]
+  },
+  "desktop-stats-A": {
+    "theme": "A",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "scrollHeight": 1046,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 240,
+      "y": 0,
+      "w": 1192,
+      "h": 1046
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 1000
+    },
+    "navActive": {
+      "text": "数据统计",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "调整每日目标",
+      "color": "rgb(23, 38, 46)",
+      "bg": "rgb(255, 255, 255)",
+      "image": "none",
+      "rect": {
+        "x": 453,
+        "y": 336,
+        "w": 106,
+        "h": 37
+      }
+    },
+    "btnContrast": 15.52,
+    "navContrast": 4.95,
+    "sub": {
+      "text": "学习节奏 · 正确率 · 薄弱考点，一眼看清",
+      "color": "rgb(92, 111, 122)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 274,
+        "y": 72,
+        "w": 1124,
+        "h": 22
+      }
+    },
+    "kpi": {
+      "text": "1",
+      "color": "rgb(23, 38, 46)"
+    },
+    "mainButtons": [
+      {
+        "text": "调整每日目标",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 37,
+        "contrast": 15.52
+      }
+    ]
+  },
+  "desktop-settings-A": {
+    "theme": "A",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "scrollHeight": 1254,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 240,
+      "y": 0,
+      "w": 1192,
+      "h": 1254
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 1000
+    },
+    "navActive": {
+      "text": "设置",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "已关闭 · 开启",
+      "color": "rgb(23, 38, 46)",
+      "bg": "rgb(255, 255, 255)",
+      "image": "none",
+      "rect": {
+        "x": 766,
+        "y": 413,
+        "w": 127,
+        "h": 45
+      }
+    },
+    "btnContrast": 15.52,
+    "navContrast": 4.95,
+    "sub": {
+      "text": "外观与学习习惯",
+      "color": "rgb(92, 111, 122)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 274,
+        "y": 72,
+        "w": 1124,
+        "h": 22
+      }
+    },
+    "kpi": null,
+    "mainButtons": [
+      {
+        "text": "已关闭 · 开启",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 45,
+        "contrast": 15.52
+      },
+      {
+        "text": "保存",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 43,
+        "contrast": 4.95
+      },
+      {
+        "text": "导出错题本 (.md)",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 45,
+        "contrast": 15.52
+      },
+      {
+        "text": "导出笔记 (.md)",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 45,
+        "contrast": 15.52
+      },
+      {
+        "text": "切换账号",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 45,
+        "contrast": 15.52
+      },
+      {
+        "text": "修改密码",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 0,
+        "contrast": 15.52
+      },
+      {
+        "text": "退出账号",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 45,
+        "contrast": 15.52
+      },
+      {
+        "text": "删除当前账号",
+        "bg": "rgb(185, 28, 28)",
+        "color": "rgb(255, 255, 255)",
+        "h": 0,
+        "contrast": 6.47
+      },
+      {
+        "text": "升级为正式账号",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 43,
+        "contrast": 4.95
+      }
+    ]
+  },
+  "desktop-exam-A": {
+    "theme": "A",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "scrollHeight": 1000,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 240,
+      "y": 0,
+      "w": 1192,
+      "h": 1000
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 1000
+    },
+    "navActive": {
+      "text": "模拟考试",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "开始模考",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none",
+      "rect": {
+        "x": 295,
+        "y": 220,
+        "w": 116,
+        "h": 54
+      }
+    },
+    "btnContrast": 4.95,
+    "navContrast": 4.95,
+    "sub": {
+      "text": "限定题量与时长，整卷作答，交卷即时判分并按记忆曲线记录",
+      "color": "rgb(92, 111, 122)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 274,
+        "y": 72,
+        "w": 1124,
+        "h": 22
+      }
+    },
+    "kpi": null,
+    "mainButtons": [
+      {
+        "text": "开始模考",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 54,
+        "contrast": 4.95
+      }
+    ]
+  },
+  "desktop-wrongbook-A": {
+    "theme": "A",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "scrollHeight": 1000,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 240,
+      "y": 0,
+      "w": 1192,
+      "h": 1000
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 1000
+    },
+    "navActive": {
+      "text": "错题本",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "▶ 开始错题重练",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none",
+      "rect": {
+        "x": 655,
+        "y": 245,
+        "w": 168,
+        "h": 54
+      }
+    },
+    "btnContrast": 4.95,
+    "navContrast": 4.95,
+    "sub": {
+      "text": "答错的题会自动收集到这里。在两个不同自然日连续答对后，将自动移出待重练队列。",
+      "color": "rgb(92, 111, 122)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 274,
+        "y": 72,
+        "w": 1124,
+        "h": 22
+      }
+    },
+    "kpi": {
+      "text": "0",
+      "color": "rgb(23, 38, 46)"
+    },
+    "mainButtons": [
+      {
+        "text": "▶ 开始错题重练",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 54,
+        "contrast": 4.95
+      },
+      {
+        "text": "查看错题明细列表",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 58,
+        "contrast": 15.52
+      }
+    ]
+  },
+  "desktop-favorites-A": {
+    "theme": "A",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "scrollHeight": 1000,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 240,
+      "y": 0,
+      "w": 1192,
+      "h": 1000
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 1000
+    },
+    "navActive": {
+      "text": "真题浏览",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "筛选 / 搜索",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none",
+      "rect": {
+        "x": 1140,
+        "y": 201,
+        "w": 110,
+        "h": 43
+      }
+    },
+    "btnContrast": 4.95,
+    "navContrast": 4.95,
+    "sub": {
+      "text": "共匹配 0 题 · 点击查看全部深度标注",
+      "color": "rgb(92, 111, 122)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 274,
+        "y": 72,
+        "w": 1124,
+        "h": 22
+      }
+    },
+    "kpi": null,
+    "mainButtons": [
+      {
+        "text": "筛选 / 搜索",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 43,
+        "contrast": 4.95
+      },
+      {
+        "text": "▶ 只练收藏",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 46,
+        "contrast": 4.95
+      }
+    ]
+  },
+  "desktop-materials-A": {
+    "theme": "A",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "scrollHeight": 1087,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 240,
+      "y": 0,
+      "w": 1192,
+      "h": 1087
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 1000
+    },
+    "navActive": {
+      "text": "材料组题",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "筛选",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none",
+      "rect": {
+        "x": 1308,
+        "y": 159,
+        "w": 69,
+        "h": 43
+      }
+    },
+    "btnContrast": 4.95,
+    "navContrast": 4.95,
+    "sub": {
+      "text": "按同一段材料成组出题，整组一起练最贴近真实考场 · 共 100 组",
+      "color": "rgb(92, 111, 122)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 274,
+        "y": 72,
+        "w": 1124,
+        "h": 22
+      }
+    },
+    "kpi": null,
+    "mainButtons": [
+      {
+        "text": "筛选",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 43,
+        "contrast": 4.95
+      },
+      {
+        "text": "整组开练 →",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 37,
+        "contrast": 15.52
+      },
+      {
+        "text": "整组开练 →",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 37,
+        "contrast": 15.52
+      },
+      {
+        "text": "整组开练 →",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 37,
+        "contrast": 15.52
+      },
+      {
+        "text": "整组开练 →",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 37,
+        "contrast": 15.52
+      },
+      {
+        "text": "整组开练 →",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 37,
+        "contrast": 15.52
+      },
+      {
+        "text": "整组开练 →",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 37,
+        "contrast": 15.52
+      },
+      {
+        "text": "整组开练 →",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 37,
+        "contrast": 15.52
+      },
+      {
+        "text": "整组开练 →",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 37,
+        "contrast": 15.52
+      },
+      {
+        "text": "整组开练 →",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 37,
+        "contrast": 15.52
+      },
+      {
+        "text": "整组开练 →",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 37,
+        "contrast": 15.52
+      },
+      {
+        "text": "整组开练 →",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 37,
+        "contrast": 15.52
+      }
+    ]
+  },
+  "desktop-dashboard-collapsed": {
+    "theme": "A",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "scrollHeight": 1665,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 60,
+      "y": 0,
+      "w": 1280,
+      "h": 1665
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 60,
+      "h": 1000
+    },
+    "navActive": {
+      "text": "总览面板",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "去补自评 →",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none",
+      "rect": {
+        "x": 1042,
+        "y": 148,
+        "w": 117,
+        "h": 46
+      }
+    },
+    "btnContrast": 4.95,
+    "navContrast": 4.95,
+    "sub": {
+      "text": "共 27,506 道行测真题 · 逐题深度标注 · 按记忆曲线安排复习",
+      "color": "rgb(92, 111, 122)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 94,
+        "y": 72,
+        "w": 1212,
+        "h": 22
+      }
+    },
+    "kpi": {
+      "text": "0",
+      "color": "rgb(23, 38, 46)"
+    },
+    "mainButtons": [
+      {
+        "text": "去补自评 →",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 46,
+        "contrast": 4.95
+      },
+      {
+        "text": "开始练习\n→",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 46,
+        "contrast": 4.95
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      }
+    ]
+  },
+  "desktop-login-A": {
+    "active": "BODY"
+  },
+  "mobile-dashboard-A": {
+    "theme": "A",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "scrollHeight": 2952,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 0,
+      "y": 85,
+      "w": 390,
+      "h": 2868
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 85
+    },
+    "navActive": {
+      "text": "总览面板",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "去补自评 →",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none",
+      "rect": {
+        "x": 35,
+        "y": 317,
+        "w": 117,
+        "h": 46
+      }
+    },
+    "btnContrast": 4.95,
+    "navContrast": 4.95,
+    "sub": {
+      "text": "共 27,506 道行测真题 · 逐题深度标注 · 按记忆曲线安排复习",
+      "color": "rgb(92, 111, 122)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 14,
+        "y": 148,
+        "w": 362,
+        "h": 22
+      }
+    },
+    "kpi": {
+      "text": "0",
+      "color": "rgb(23, 38, 46)"
+    },
+    "mainButtons": [
+      {
+        "text": "去补自评 →",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 46,
+        "contrast": 4.95
+      },
+      {
+        "text": "开始练习\n→",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 46,
+        "contrast": 4.95
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      },
+      {
+        "text": "练习该模块",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 48,
+        "contrast": 15.52
+      }
+    ]
+  },
+  "mobile-study-A": {
+    "theme": "A",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "scrollHeight": 875,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 0,
+      "y": 85,
+      "w": 390,
+      "h": 790
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 85
+    },
+    "navActive": {
+      "text": "开始练习",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "开始练习 →",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none",
+      "rect": {
+        "x": 35,
+        "y": 454,
+        "w": 136,
+        "h": 54
+      }
+    },
+    "btnContrast": 4.95,
+    "navContrast": 4.95,
+    "sub": {
+      "text": "选择范围后开始，系统按记忆曲线自动排入复习计划",
+      "color": "rgb(92, 111, 122)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 14,
+        "y": 148,
+        "w": 362,
+        "h": 22
+      }
+    },
+    "kpi": null,
+    "mainButtons": [
+      {
+        "text": "开始练习 →",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 54,
+        "contrast": 4.95
+      }
+    ]
+  },
+  "mobile-stats-A": {
+    "theme": "A",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "scrollHeight": 1288,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 0,
+      "y": 85,
+      "w": 390,
+      "h": 1203
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 85
+    },
+    "navActive": {
+      "text": "数据统计",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "调整每日目标",
+      "color": "rgb(23, 38, 46)",
+      "bg": "rgb(255, 255, 255)",
+      "image": "none",
+      "rect": {
+        "x": 193,
+        "y": 530,
+        "w": 106,
+        "h": 37
+      }
+    },
+    "btnContrast": 15.52,
+    "navContrast": 4.95,
+    "sub": {
+      "text": "学习节奏 · 正确率 · 薄弱考点，一眼看清",
+      "color": "rgb(92, 111, 122)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 14,
+        "y": 148,
+        "w": 362,
+        "h": 22
+      }
+    },
+    "kpi": {
+      "text": "1",
+      "color": "rgb(23, 38, 46)"
+    },
+    "mainButtons": [
+      {
+        "text": "调整每日目标",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 37,
+        "contrast": 15.52
+      }
+    ]
+  },
+  "mobile-settings-A": {
+    "theme": "A",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "scrollHeight": 1849,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 0,
+      "y": 85,
+      "w": 390,
+      "h": 1764
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 85
+    },
+    "navActive": {
+      "text": "设置",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "已关闭 · 开启",
+      "color": "rgb(23, 38, 46)",
+      "bg": "rgb(255, 255, 255)",
+      "image": "none",
+      "rect": {
+        "x": 35,
+        "y": 813,
+        "w": 127,
+        "h": 45
+      }
+    },
+    "btnContrast": 15.52,
+    "navContrast": 4.95,
+    "sub": {
+      "text": "外观与学习习惯",
+      "color": "rgb(92, 111, 122)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 14,
+        "y": 148,
+        "w": 362,
+        "h": 22
+      }
+    },
+    "kpi": null,
+    "mainButtons": [
+      {
+        "text": "已关闭 · 开启",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 45,
+        "contrast": 15.52
+      },
+      {
+        "text": "保存",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 43,
+        "contrast": 4.95
+      },
+      {
+        "text": "导出错题本 (.md)",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 45,
+        "contrast": 15.52
+      },
+      {
+        "text": "导出笔记 (.md)",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 45,
+        "contrast": 15.52
+      },
+      {
+        "text": "切换账号",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 45,
+        "contrast": 15.52
+      },
+      {
+        "text": "修改密码",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 0,
+        "contrast": 15.52
+      },
+      {
+        "text": "退出账号",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 45,
+        "contrast": 15.52
+      },
+      {
+        "text": "删除当前账号",
+        "bg": "rgb(185, 28, 28)",
+        "color": "rgb(255, 255, 255)",
+        "h": 0,
+        "contrast": 6.47
+      },
+      {
+        "text": "升级为正式账号",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 43,
+        "contrast": 4.95
+      }
+    ]
+  },
+  "mobile-browse-A": {
+    "theme": "A",
+    "title": "考公脑库 · 间隔重复学习系统",
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "scrollHeight": 4712,
+    "overflowX": false,
+    "bodyFont": "15px",
+    "app": {
+      "x": 0,
+      "y": 85,
+      "w": 390,
+      "h": 4627
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 85
+    },
+    "navActive": {
+      "text": "真题浏览",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none"
+    },
+    "btn": {
+      "text": "筛选 / 搜索",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(14, 124, 134)",
+      "image": "none",
+      "rect": {
+        "x": 219,
+        "y": 514,
+        "w": 110,
+        "h": 43
+      }
+    },
+    "btnContrast": 4.95,
+    "navContrast": 4.95,
+    "sub": {
+      "text": "共匹配 27,506 题 · 点击查看全部深度标注",
+      "color": "rgb(92, 111, 122)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "13.5px",
+      "rect": {
+        "x": 14,
+        "y": 148,
+        "w": 362,
+        "h": 22
+      }
+    },
+    "kpi": null,
+    "mainButtons": [
+      {
+        "text": "筛选 / 搜索",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 43,
+        "contrast": 4.95
+      },
+      {
+        "text": "跳转",
+        "bg": "rgb(14, 124, 134)",
+        "color": "rgb(255, 255, 255)",
+        "h": 52,
+        "contrast": 4.95
+      },
+      {
+        "text": "下一页 →",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(23, 38, 46)",
+        "h": 72,
+        "contrast": 15.52
+      }
+    ]
+  },
+  "errors": []
+}

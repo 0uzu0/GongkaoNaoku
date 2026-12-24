@@ -1,0 +1,32 @@
+{
+  "opened": {
+    "phase": "answer",
+    "idx": 0,
+    "noteOpen": "1",
+    "noteBox": true,
+    "focus": "t-note"
+  },
+  "inTextarea": {
+    "value": "测试笔记 2",
+    "phase": "answer",
+    "idx": 0,
+    "noteOpen": "1",
+    "active": "note-ta"
+  },
+  "afterTab": {
+    "active": "note-save",
+    "phase": "answer",
+    "idx": 0
+  },
+  "afterShortcut": {
+    "hash": "#/session",
+    "active": "",
+    "noteStillOpen": false,
+    "phase": "question",
+    "idx": 1,
+    "chosen": null,
+    "toast": "",
+    "head": ""
+  },
+  "errors": []
+}

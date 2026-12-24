@@ -1,0 +1,57 @@
+{
+  "buttons": [
+    {
+      "text": "忘记 again · 马上重来",
+      "color": "rgb(23, 38, 46)",
+      "background": "rgb(241, 245, 247)",
+      "backgroundImage": "none",
+      "borderColor": "rgb(227, 235, 239) rgb(227, 235, 239) rgb(220, 38, 38)",
+      "contrast": 14.15
+    },
+    {
+      "text": "困难 hard",
+      "color": "rgb(23, 38, 46)",
+      "background": "rgb(241, 245, 247)",
+      "backgroundImage": "none",
+      "borderColor": "rgb(227, 235, 239) rgb(227, 235, 239) rgb(180, 83, 9)",
+      "contrast": 14.15
+    },
+    {
+      "text": "一般 good · 记住了",
+      "color": "rgb(23, 38, 46)",
+      "background": "rgb(241, 245, 247)",
+      "backgroundImage": "none",
+      "borderColor": "rgb(227, 235, 239) rgb(227, 235, 239) rgb(14, 124, 134)",
+      "contrast": 14.15
+    },
+    {
+      "text": "熟悉 easy · 轻松",
+      "color": "rgb(23, 38, 46)",
+      "background": "rgb(241, 245, 247)",
+      "backgroundImage": "none",
+      "borderColor": "rgb(227, 235, 239) rgb(227, 235, 239) rgb(15, 157, 99)",
+      "contrast": 14.15
+    }
+  ],
+  "phase": "answer",
+  "answeredOptionA": true,
+  "answerRevealed": true,
+  "viewportOverflow": false,
+  "noteShortcutIsolation": {
+    "before": {
+      "phase": "answer",
+      "idx": 0,
+      "active": "note-ta",
+      "open": true
+    },
+    "after": {
+      "phase": "answer",
+      "idx": 0,
+      "active": "note-ta",
+      "open": true,
+      "draft": "3a"
+    },
+    "apiWrites": [],
+    "pass": true
+  }
+}

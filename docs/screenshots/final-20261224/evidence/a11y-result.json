@@ -1,0 +1,523 @@
+{
+  "user": "u23c19d2acb11cb37",
+  "initial": {
+    "idx": 0,
+    "phase": "question",
+    "attemptKey": null,
+    "active": {
+      "tag": "BODY",
+      "cls": "",
+      "key": null,
+      "g": null,
+      "label": null
+    },
+    "announcer": "",
+    "opts": {
+      "role": "group",
+      "label": "作答选项",
+      "items": [
+        {
+          "tag": "BUTTON",
+          "cls": "opt",
+          "key": "A",
+          "tabIndex": 0,
+          "label": "选项 A：如影随形",
+          "sr": "",
+          "h": 53,
+          "text": "A 如影随形"
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "opt",
+          "key": "B",
+          "tabIndex": -1,
+          "label": "选项 B：并行不悖",
+          "sr": "",
+          "h": 53,
+          "text": "B 并行不悖"
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "opt",
+          "key": "C",
+          "tabIndex": -1,
+          "label": "选项 C：各有所长",
+          "sr": "",
+          "h": 53,
+          "text": "C 各有所长"
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "opt",
+          "key": "D",
+          "tabIndex": -1,
+          "label": "选项 D：不可或缺",
+          "sr": "",
+          "h": 53,
+          "text": "D 不可或缺"
+        }
+      ]
+    },
+    "grade": {
+      "role": null,
+      "label": null,
+      "buttons": []
+    }
+  },
+  "arrowNav": [
+    {
+      "key": "B",
+      "tabs": [
+        -1,
+        0,
+        -1,
+        -1
+      ],
+      "phase": "question",
+      "attemptKey": null
+    },
+    {
+      "key": "C",
+      "tabs": [
+        -1,
+        -1,
+        0,
+        -1
+      ],
+      "phase": "question",
+      "attemptKey": null
+    },
+    {
+      "key": "B",
+      "tabs": [
+        -1,
+        0,
+        -1,
+        -1
+      ],
+      "phase": "question",
+      "attemptKey": null
+    },
+    {
+      "key": "D",
+      "tabs": [
+        -1,
+        -1,
+        -1,
+        0
+      ],
+      "phase": "question",
+      "attemptKey": null
+    },
+    {
+      "key": "A",
+      "tabs": [
+        0,
+        -1,
+        -1,
+        -1
+      ],
+      "phase": "question",
+      "attemptKey": null
+    }
+  ],
+  "afterAnswer": {
+    "idx": 0,
+    "phase": "answer",
+    "attemptKey": "cecff377-4fa9-432a-8889-29f6e707f4e1",
+    "active": {
+      "tag": "BUTTON",
+      "cls": "g-again",
+      "key": null,
+      "g": "1",
+      "label": "忘记，快捷键 1"
+    },
+    "announcer": "回答错误。正确答案是 B。你选择了 A。请自评：按 1 忘记，2 困难，3 一般，4 熟悉。",
+    "opts": {
+      "role": "group",
+      "label": "作答选项",
+      "items": [
+        {
+          "tag": "DIV",
+          "cls": "opt wrong",
+          "key": null,
+          "tabIndex": -1,
+          "label": null,
+          "sr": "（你的选择，回答错误）",
+          "h": 53,
+          "text": "A 如影随形 （你的选择，回答错误）"
+        },
+        {
+          "tag": "DIV",
+          "cls": "opt show-ans",
+          "key": null,
+          "tabIndex": -1,
+          "label": null,
+          "sr": "（正确答案）",
+          "h": 53,
+          "text": "B 并行不悖 ✔ 正确 （正确答案）"
+        },
+        {
+          "tag": "DIV",
+          "cls": "opt",
+          "key": null,
+          "tabIndex": -1,
+          "label": null,
+          "sr": "",
+          "h": 53,
+          "text": "C 各有所长"
+        },
+        {
+          "tag": "DIV",
+          "cls": "opt",
+          "key": null,
+          "tabIndex": -1,
+          "label": null,
+          "sr": "",
+          "h": 53,
+          "text": "D 不可或缺"
+        }
+      ]
+    },
+    "grade": {
+      "role": "group",
+      "label": "记忆强度自评，可用方向键选择后按 Enter，或按数字键 1 至 4",
+      "buttons": [
+        {
+          "g": "1",
+          "label": "忘记，快捷键 1",
+          "shortcuts": "1"
+        },
+        {
+          "g": "3",
+          "label": "困难，快捷键 2",
+          "shortcuts": "2"
+        },
+        {
+          "g": "4",
+          "label": "一般，快捷键 3",
+          "shortcuts": "3"
+        },
+        {
+          "g": "5",
+          "label": "熟悉，快捷键 4",
+          "shortcuts": "4"
+        }
+      ]
+    }
+  },
+  "answerState": {
+    "correct": 0,
+    "chosen": "A",
+    "fullAnswer": "B"
+  },
+  "gradeArrow": {
+    "idx": 0,
+    "phase": "answer",
+    "attemptKey": "cecff377-4fa9-432a-8889-29f6e707f4e1",
+    "active": {
+      "tag": "BUTTON",
+      "cls": "g-hard",
+      "key": null,
+      "g": "3",
+      "label": "困难，快捷键 2"
+    },
+    "announcer": "回答错误。正确答案是 B。你选择了 A。请自评：按 1 忘记，2 困难，3 一般，4 熟悉。",
+    "opts": {
+      "role": "group",
+      "label": "作答选项",
+      "items": [
+        {
+          "tag": "DIV",
+          "cls": "opt wrong",
+          "key": null,
+          "tabIndex": -1,
+          "label": null,
+          "sr": "（你的选择，回答错误）",
+          "h": 53,
+          "text": "A 如影随形 （你的选择，回答错误）"
+        },
+        {
+          "tag": "DIV",
+          "cls": "opt show-ans",
+          "key": null,
+          "tabIndex": -1,
+          "label": null,
+          "sr": "（正确答案）",
+          "h": 53,
+          "text": "B 并行不悖 ✔ 正确 （正确答案）"
+        },
+        {
+          "tag": "DIV",
+          "cls": "opt",
+          "key": null,
+          "tabIndex": -1,
+          "label": null,
+          "sr": "",
+          "h": 53,
+          "text": "C 各有所长"
+        },
+        {
+          "tag": "DIV",
+          "cls": "opt",
+          "key": null,
+          "tabIndex": -1,
+          "label": null,
+          "sr": "",
+          "h": 53,
+          "text": "D 不可或缺"
+        }
+      ]
+    },
+    "grade": {
+      "role": "group",
+      "label": "记忆强度自评，可用方向键选择后按 Enter，或按数字键 1 至 4",
+      "buttons": [
+        {
+          "g": "1",
+          "label": "忘记，快捷键 1",
+          "shortcuts": "1"
+        },
+        {
+          "g": "3",
+          "label": "困难，快捷键 2",
+          "shortcuts": "2"
+        },
+        {
+          "g": "4",
+          "label": "一般，快捷键 3",
+          "shortcuts": "3"
+        },
+        {
+          "g": "5",
+          "label": "熟悉，快捷键 4",
+          "shortcuts": "4"
+        }
+      ]
+    }
+  },
+  "afterGrade": {
+    "idx": 1,
+    "phase": "question",
+    "attemptKey": null,
+    "active": {
+      "tag": "BUTTON",
+      "cls": "opt",
+      "key": "A",
+      "g": null,
+      "label": "选项 A："
+    },
+    "announcer": "已自评：一般。",
+    "opts": {
+      "role": "group",
+      "label": "作答选项",
+      "items": [
+        {
+          "tag": "BUTTON",
+          "cls": "opt",
+          "key": "A",
+          "tabIndex": 0,
+          "label": "选项 A：",
+          "sr": "",
+          "h": 53,
+          "text": "A"
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "opt",
+          "key": "B",
+          "tabIndex": -1,
+          "label": "选项 B：",
+          "sr": "",
+          "h": 53,
+          "text": "B"
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "opt",
+          "key": "C",
+          "tabIndex": -1,
+          "label": "选项 C：",
+          "sr": "",
+          "h": 53,
+          "text": "C"
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "opt",
+          "key": "D",
+          "tabIndex": -1,
+          "label": "选项 D：",
+          "sr": "",
+          "h": 53,
+          "text": "D"
+        }
+      ]
+    },
+    "grade": {
+      "role": null,
+      "label": null,
+      "buttons": []
+    }
+  },
+  "afterLetterAnswer": {
+    "idx": 1,
+    "phase": "answer",
+    "attemptKey": "6f74dec3-b5f4-4d7d-a2dc-68a9ca9a03ea",
+    "active": {
+      "tag": "BUTTON",
+      "cls": "g-again",
+      "key": null,
+      "g": "1",
+      "label": "忘记，快捷键 1"
+    },
+    "announcer": "回答错误。正确答案是 C。你选择了 B。请自评：按 1 忘记，2 困难，3 一般，4 熟悉。",
+    "opts": {
+      "role": "group",
+      "label": "作答选项",
+      "items": [
+        {
+          "tag": "DIV",
+          "cls": "opt",
+          "key": null,
+          "tabIndex": -1,
+          "label": null,
+          "sr": "",
+          "h": 53,
+          "text": "A"
+        },
+        {
+          "tag": "DIV",
+          "cls": "opt wrong",
+          "key": null,
+          "tabIndex": -1,
+          "label": null,
+          "sr": "（你的选择，回答错误）",
+          "h": 53,
+          "text": "B （你的选择，回答错误）"
+        },
+        {
+          "tag": "DIV",
+          "cls": "opt show-ans",
+          "key": null,
+          "tabIndex": -1,
+          "label": null,
+          "sr": "（正确答案）",
+          "h": 53,
+          "text": "C ✔ 正确 （正确答案）"
+        },
+        {
+          "tag": "DIV",
+          "cls": "opt",
+          "key": null,
+          "tabIndex": -1,
+          "label": null,
+          "sr": "",
+          "h": 53,
+          "text": "D"
+        }
+      ]
+    },
+    "grade": {
+      "role": "group",
+      "label": "记忆强度自评，可用方向键选择后按 Enter，或按数字键 1 至 4",
+      "buttons": [
+        {
+          "g": "1",
+          "label": "忘记，快捷键 1",
+          "shortcuts": "1"
+        },
+        {
+          "g": "3",
+          "label": "困难，快捷键 2",
+          "shortcuts": "2"
+        },
+        {
+          "g": "4",
+          "label": "一般，快捷键 3",
+          "shortcuts": "3"
+        },
+        {
+          "g": "5",
+          "label": "熟悉，快捷键 4",
+          "shortcuts": "4"
+        }
+      ]
+    }
+  },
+  "afterSecondGrade": {
+    "idx": 2,
+    "phase": "question",
+    "attemptKey": null,
+    "active": {
+      "tag": "BUTTON",
+      "cls": "opt",
+      "key": "A",
+      "g": null,
+      "label": "选项 A：9"
+    },
+    "announcer": "已自评：忘记。",
+    "opts": {
+      "role": "group",
+      "label": "作答选项",
+      "items": [
+        {
+          "tag": "BUTTON",
+          "cls": "opt",
+          "key": "A",
+          "tabIndex": 0,
+          "label": "选项 A：9",
+          "sr": "",
+          "h": 53,
+          "text": "A 9"
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "opt",
+          "key": "B",
+          "tabIndex": -1,
+          "label": "选项 B：8",
+          "sr": "",
+          "h": 53,
+          "text": "B 8"
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "opt",
+          "key": "C",
+          "tabIndex": -1,
+          "label": "选项 C：7",
+          "sr": "",
+          "h": 53,
+          "text": "C 7"
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "opt",
+          "key": "D",
+          "tabIndex": -1,
+          "label": "选项 D：6",
+          "sr": "",
+          "h": 53,
+          "text": "D 6"
+        }
+      ]
+    },
+    "grade": {
+      "role": null,
+      "label": null,
+      "buttons": []
+    }
+  },
+  "mobile": {
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "first": {
+      "w": 362,
+      "h": 53,
+      "right": 376,
+      "color": "rgb(23, 38, 46)",
+      "font": "\"PingFang SC\", \"Microsoft YaHei\", \"Segoe UI\", system-ui, sans-serif"
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "login": {
+    "role": "dialog",
+    "ariaModal": "true",
+    "labelledby": "modal-title-1798079283417",
+    "label": null,
+    "active": "lg-user",
+    "pwAutocomplete": "current-password",
+    "tabs": [
+      [
+        "登录",
+        "true"
+      ],
+      [
+        "注册新账号",
+        "false"
+      ]
+    ]
+  },
+  "register": {
+    "activeTab": "true",
+    "pwAutocomplete": "new-password",
+    "nameVisible": "block"
+  },
+  "themeLabels": [
+    {
+      "theme": "B",
+      "label": "深色"
+    },
+    {
+      "theme": "C",
+      "label": "国风"
+    },
+    {
+      "theme": "D",
+      "label": "活力"
+    },
+    {
+      "theme": "A",
+      "label": "自动"
+    }
+  ],
+  "upgrade": {
+    "label": "modal-title-1798079285461",
+    "active": "up-user",
+    "text": "升级为正式账号"
+  },
+  "tabStaysInside": true,
+  "focusRestored": {
+    "id": "st-upgrade",
+    "modalGone": true
+  },
+  "studyShortcutIsolation": {
+    "before": {
+      "phase": "question",
+      "idx": 0,
+      "answering": false
+    },
+    "during": {
+      "phase": "question",
+      "idx": 0,
+      "answering": false,
+      "modal": true
+    },
+    "apiWritesDuringModal": [],
+    "pass": true
+  }
+}

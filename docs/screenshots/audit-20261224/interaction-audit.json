@@ -1,0 +1,340 @@
+{
+  "loginA11y": {
+    "modalExists": true,
+    "role": null,
+    "ariaModal": null,
+    "ariaLabelledby": null,
+    "maskRole": null,
+    "tabs": [
+      {
+        "text": "登录",
+        "role": null,
+        "selected": null
+      },
+      {
+        "text": "注册新账号",
+        "role": null,
+        "selected": null
+      }
+    ]
+  },
+  "tabTrace": [
+    {
+      "tag": "INPUT",
+      "id": "lg-pw",
+      "cls": "",
+      "text": "",
+      "inModal": true,
+      "autocomplete": "current-password"
+    },
+    {
+      "tag": "BUTTON",
+      "id": "lg-go",
+      "cls": "btn ok",
+      "text": "登录",
+      "inModal": true,
+      "autocomplete": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "lg-guest",
+      "cls": "btn guest",
+      "text": "🚪 游客模式 · 免注册直接使用",
+      "inModal": true,
+      "autocomplete": null
+    },
+    {
+      "tag": "BODY",
+      "id": "",
+      "cls": "",
+      "text": "📚 考公脑库 记忆曲线刷题系统 ◀ 未登录 🌓 学习 🏠 总览面板 ✏️ 开始练习 🔁 复习到期 题库 📝 模",
+      "inModal": false,
+      "autocomplete": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "sidebar-toggle",
+      "cls": "side-toggle",
+      "text": "◀",
+      "inModal": false,
+      "autocomplete": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "user-name",
+      "cls": "user-chip",
+      "text": "未登录",
+      "inModal": false,
+      "autocomplete": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "theme-toggle",
+      "cls": "theme-btn",
+      "text": "🌓",
+      "inModal": false,
+      "autocomplete": null
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "cls": "",
+      "text": "🏠 总览面板",
+      "inModal": false,
+      "autocomplete": null
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "cls": "",
+      "text": "✏️ 开始练习",
+      "inModal": false,
+      "autocomplete": null
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "cls": "",
+      "text": "🔁 复习到期",
+      "inModal": false,
+      "autocomplete": null
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "cls": "",
+      "text": "📝 模拟考试",
+      "inModal": false,
+      "autocomplete": null
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "cls": "",
+      "text": "🔎 真题浏览",
+      "inModal": false,
+      "autocomplete": null
+    }
+  ],
+  "regInfo": {
+    "clicked": true
+  },
+  "regPassword": {
+    "autocomplete": "current-password",
+    "placeholder": null,
+    "type": "password"
+  },
+  "switchTrace": [
+    {
+      "tag": "INPUT",
+      "id": "s-limit",
+      "cls": "",
+      "text": "",
+      "focusVisible": true,
+      "outline": "solid 2px",
+      "opacity": "0",
+      "rect": [
+        0,
+        0
+      ],
+      "switchInput": true,
+      "atTab": 20
+    }
+  ],
+  "startInfo": {
+    "clicked": true
+  },
+  "beforeAnswer": {
+    "hash": "#/session",
+    "SKeys": [
+      "mode",
+      "cfg",
+      "queue",
+      "idx",
+      "phase",
+      "chosen",
+      "full",
+      "recallCard",
+      "attemptKey",
+      "correct",
+      "counted",
+      "countedKey",
+      "answering",
+      "tally",
+      "marked",
+      "limitOn",
+      "limits",
+      "ids",
+      "startTs",
+      "times",
+      "timeoutN",
+      "qStart",
+      "optsReady",
+      "limitDeadline"
+    ],
+    "phase": "question",
+    "queueLen": 20,
+    "idx": 0,
+    "chosen": null,
+    "active": "BODY",
+    "text": "数量关系/数学运算 北京 2019 最值问题 ⚑ 标记 查看完整标注",
+    "options": [
+      "A 低于10分",
+      "B 在10～15分之间",
+      "C 在16～20分之间",
+      "D 高于20分"
+    ],
+    "toolIds": [
+      "t-mark"
+    ]
+  },
+  "afterAnswer": {
+    "phase": "answer",
+    "chosen": "A",
+    "idx": 0,
+    "active": {
+      "tag": "BODY",
+      "id": "",
+      "cls": ""
+    },
+    "ariaPressed": [],
+    "tools": [
+      "t-mark",
+      "t-fav",
+      "t-note",
+      "t-detail"
+    ]
+  },
+  "modalInfo": {
+    "clicked": true
+  },
+  "beforeShortcut": {
+    "modal": false,
+    "active": {
+      "tag": "BODY",
+      "id": ""
+    },
+    "phase": "answer",
+    "idx": 0,
+    "tally": {
+      "done": 1,
+      "right": 0,
+      "wrong": 1
+    },
+    "chosen": "A"
+  },
+  "afterShortcut": {
+    "modal": false,
+    "active": {
+      "tag": "BODY",
+      "id": ""
+    },
+    "phase": "answer",
+    "idx": 0,
+    "tally": {
+      "done": 1,
+      "right": 0,
+      "wrong": 1
+    },
+    "chosen": "A",
+    "tools": [
+      "d-fav",
+      "d-doubt"
+    ]
+  },
+  "mBefore": {
+    "scrollY": 0,
+    "phase": "question",
+    "docH": 977,
+    "optRects": [
+      {
+        "t": 389,
+        "b": 467
+      },
+      {
+        "t": 477,
+        "b": 554
+      },
+      {
+        "t": 564,
+        "b": 642
+      },
+      {
+        "t": 652,
+        "b": 729
+      }
+    ],
+    "active": "BODY"
+  },
+  "mAfter": {
+    "scrollY": 343,
+    "phase": "answer",
+    "chosen": "A",
+    "docH": 1718,
+    "ansRect": null,
+    "active": {
+      "tag": "BODY",
+      "id": ""
+    },
+    "optRects": []
+  },
+  "widths": {
+    "320": {
+      "overflowX": 0,
+      "docW": 320,
+      "appW": 320,
+      "navDisplay": "none",
+      "bottomNav": []
+    },
+    "360": {
+      "overflowX": 0,
+      "docW": 360,
+      "appW": 360,
+      "navDisplay": "none",
+      "bottomNav": []
+    },
+    "768": {
+      "overflowX": 0,
+      "docW": 768,
+      "appW": 768,
+      "navDisplay": "flex",
+      "bottomNav": []
+    },
+    "820": {
+      "overflowX": 0,
+      "docW": 820,
+      "appW": 820,
+      "navDisplay": "flex",
+      "bottomNav": []
+    },
+    "821": {
+      "overflowX": 0,
+      "docW": 821,
+      "appW": 573,
+      "navDisplay": "flex",
+      "bottomNav": []
+    },
+    "1024": {
+      "overflowX": 0,
+      "docW": 1024,
+      "appW": 776,
+      "navDisplay": "flex",
+      "bottomNav": []
+    },
+    "1280": {
+      "overflowX": 0,
+      "docW": 1280,
+      "appW": 1032,
+      "navDisplay": "flex",
+      "bottomNav": []
+    },
+    "1920": {
+      "overflowX": 0,
+      "docW": 1920,
+      "appW": 1280,
+      "navDisplay": "flex",
+      "bottomNav": []
+    }
+  },
+  "errors": []
+}

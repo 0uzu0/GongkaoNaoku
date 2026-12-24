@@ -1,0 +1,388 @@
+{
+  "loginMetrics": {
+    "title": "考公脑库 · 间隔重复学习系统",
+    "modalText": "🔐 考公脑库\n\n登录后使用，各账号的学习数据相互隔离。\n\n登录\n注册新账号\n用户名\n密码\n登录\n或\n🚪 游客模式 · 免注册直接使用\n\n💡 首次使用点「注册新账号」。用户名 2-20 字，密码至少 6 位。\n游客模式无需账号，进度仅保存在本浏览器对应的云端身份，清空浏览器数据后将无法恢复。",
+    "active": "lg-user"
+  },
+  "metrics": [
+    {
+      "hash": "",
+      "h1": [
+        "总览面板",
+        "学习热力图 · 近 15 周",
+        "各模块进度",
+        "掌握度分布（按复习间隔）",
+        "快捷入口"
+      ],
+      "textLen": 562,
+      "excerpt": "总览面板 共 27,506 道行测真题 · 逐题深度标注 · 按记忆曲线安排复习 🎯 开始今天的学习 选一个范围，按记忆曲线开启今天的练习。 开始练习 → 0 / 20 题 今日目标 · 已完成 0% 0 🔔 待复习 27,506 ✨ 未学新题 0 ✅ 今日已练 0% 🎯 正确率 0 📕 错题本 0 ⭐ 我的收藏 📝 模拟考试 📊 数据统计 学习热力图 · 近 15 周 每格一天，颜色越深当天做题越多。 各模块进度 判断推理 已学 0/7749 (0%) 今日待复习：0 练习该模块 常识判断 已学 0/",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "scroll": [
+        1440,
+        1580
+      ],
+      "appRect": [
+        240,
+        0,
+        1192,
+        1580
+      ],
+      "bodyFont": "\"PingFang SC\", \"Microsoft YaHei\", \"Segoe UI\", system-ui, sans-serif",
+      "bodySize": "15px",
+      "mainBg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(23, 38, 46)",
+      "loading": false,
+      "modal": false,
+      "route": "dashboard",
+      "errors": []
+    },
+    {
+      "hash": "#/study",
+      "h1": [
+        "练习新题",
+        "⏱ 单题限时训练（可选）"
+      ],
+      "textLen": 498,
+      "excerpt": "练习新题 选择范围后开始，系统按记忆曲线自动排入复习计划 模块 全部 判断推理 (7749) 言语理解与表达 (6957) 常识判断 (4844) 资料分析 (3649) 数量关系 (3223) 政治理论 (1084) 大类 全部大类 片段阅读 (3320) 数学运算 (3223) 人文常识 (2786) 逻辑填空 (2700) 逻辑判断 (2478) 图形推理 (1895) 类比推理 (1648) 定义判断 (1598) 增长 (1311) 语句表达 (937) 比重 (843) 科技常识 (784) 法律常识 ",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "scroll": [
+        1440,
+        1000
+      ],
+      "appRect": [
+        240,
+        0,
+        1192,
+        1000
+      ],
+      "bodyFont": "\"PingFang SC\", \"Microsoft YaHei\", \"Segoe UI\", system-ui, sans-serif",
+      "bodySize": "15px",
+      "mainBg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(23, 38, 46)",
+      "loading": false,
+      "modal": false,
+      "route": "study",
+      "errors": []
+    },
+    {
+      "hash": "#/review",
+      "h1": [
+        "没有到期需要复习的题目"
+      ],
+      "textLen": 41,
+      "excerpt": "🎉 没有到期需要复习的题目 去练习一些新题，或换个范围。 练习新题 返回总览",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "scroll": [
+        1440,
+        1000
+      ],
+      "appRect": [
+        240,
+        0,
+        1192,
+        1000
+      ],
+      "bodyFont": "\"PingFang SC\", \"Microsoft YaHei\", \"Segoe UI\", system-ui, sans-serif",
+      "bodySize": "15px",
+      "mainBg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(23, 38, 46)",
+      "loading": false,
+      "modal": false,
+      "route": "review",
+      "errors": []
+    },
+    {
+      "hash": "#/exam",
+      "h1": [
+        "模拟考试",
+        "历史记录"
+      ],
+      "textLen": 231,
+      "excerpt": "模拟考试 限定题量与时长，整卷作答，交卷即时判分并按记忆曲线记录 模块 全部混合 判断推理 言语理解与表达 常识判断 资料分析 数量关系 政治理论 大类 全部大类 片段阅读 数学运算 人文常识 逻辑填空 逻辑判断 图形推理 类比推理 定义判断 增长 语句表达 比重 科技常识 法律常识 综合 新思想 平均数 时事政治 地理国情 其他 经济常识 倍数 科学推理 马克思主义 毛中特 基期计算（增长类） 题量 时长(分钟) ▶ 开始模考 历史记录 还没有模考记录",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "scroll": [
+        1440,
+        1000
+      ],
+      "appRect": [
+        240,
+        0,
+        1192,
+        1000
+      ],
+      "bodyFont": "\"PingFang SC\", \"Microsoft YaHei\", \"Segoe UI\", system-ui, sans-serif",
+      "bodySize": "15px",
+      "mainBg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(23, 38, 46)",
+      "loading": false,
+      "modal": false,
+      "route": "exam",
+      "errors": []
+    },
+    {
+      "hash": "#/browse",
+      "h1": [
+        "真题浏览",
+        "🔍 统一筛选"
+      ],
+      "textLen": 1862,
+      "excerpt": "真题浏览 共匹配 27,506 题 · 点击查看全部深度标注 🔍 统一筛选 关键词 模块 全部 判断推理 言语理解与表达 常识判断 资料分析 数量关系 政治理论 大类 全部 片段阅读 数学运算 人文常识 逻辑填空 逻辑判断 图形推理 类比推理 定义判断 增长 语句表达 比重 科技常识 法律常识 综合 新思想 平均数 时事政治 地理国情 其他 经济常识 倍数 科学推理 马克思主义 毛中特 基期计算（增长类） 地区 全部 上海 云南 内蒙古 北京 吉林 四川 国考 天津 宁夏 安徽 山东 山西 广东 广州市考 广西 ",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "scroll": [
+        1440,
+        2075
+      ],
+      "appRect": [
+        240,
+        0,
+        1192,
+        2075
+      ],
+      "bodyFont": "\"PingFang SC\", \"Microsoft YaHei\", \"Segoe UI\", system-ui, sans-serif",
+      "bodySize": "15px",
+      "mainBg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(23, 38, 46)",
+      "loading": false,
+      "modal": false,
+      "route": "browse",
+      "errors": []
+    },
+    {
+      "hash": "#/kadian",
+      "h1": [
+        "考点导航"
+      ],
+      "textLen": 783,
+      "excerpt": "考点导航 按考点聚合，共 10,552 个考点 · 横向对比不同省份的同类考法 模块 全部 判断推理 言语理解与表达 常识判断 资料分析 数量关系 政治理论 大类 全部 片段阅读 数学运算 人文常识 逻辑填空 逻辑判断 图形推理 类比推理 定义判断 增长 语句表达 比重 科技常识 法律常识 综合 新思想 平均数 时事政治 地理国情 其他 经济常识 倍数 科学推理 马克思主义 毛中特 基期计算（增长类） 考点关键词 筛选 人文常识 2698 题 常识判断/人文常识 逻辑填空 2592 题 言语理解与表达/逻辑填空 片",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "scroll": [
+        1440,
+        1217
+      ],
+      "appRect": [
+        240,
+        0,
+        1192,
+        1217
+      ],
+      "bodyFont": "\"PingFang SC\", \"Microsoft YaHei\", \"Segoe UI\", system-ui, sans-serif",
+      "bodySize": "15px",
+      "mainBg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(23, 38, 46)",
+      "loading": false,
+      "modal": false,
+      "route": "kadian",
+      "errors": []
+    },
+    {
+      "hash": "#/materials",
+      "h1": [
+        "材料组题"
+      ],
+      "textLen": 1095,
+      "excerpt": "材料组题 按同一段材料成组出题，整组一起练最贴近真实考场 · 共 100 组 模块 全部 判断推理 言语理解与表达 常识判断 资料分析 数量关系 政治理论 关键词 筛选 📄 材料组 10 题 2019年全国房地产开发投资132194亿元，比上年增长 ，增速比上年加快0.4个百分点。其中，住宅投资97071亿元，增长 ，增速比上年加 整组开练 → 📄 材料组 图表 10 题 📷 图表材料 · 增长量计算（环比增长额） 整组开练 → 📄 材料组 8 题 根据以下资料，回答以下问题。 注： 1.农村金融机构包括农",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "scroll": [
+        1440,
+        1087
+      ],
+      "appRect": [
+        240,
+        0,
+        1192,
+        1087
+      ],
+      "bodyFont": "\"PingFang SC\", \"Microsoft YaHei\", \"Segoe UI\", system-ui, sans-serif",
+      "bodySize": "15px",
+      "mainBg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(23, 38, 46)",
+      "loading": false,
+      "modal": false,
+      "route": "materials",
+      "errors": []
+    },
+    {
+      "hash": "#/wrongbook",
+      "h1": [
+        "错题本",
+        "待重练预览（最近 0 题）"
+      ],
+      "textLen": 115,
+      "excerpt": "错题本 答错的题会自动收集到这里。在两个不同自然日连续答对后，将自动移出待重练队列。 0 📕 错题总数 0 ✅ 已掌握 0 🔁 待重练 ▶ 开始错题重练 查看错题明细列表 待重练预览（最近 0 题） 还没有错题，先去练习吧",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "scroll": [
+        1440,
+        1000
+      ],
+      "appRect": [
+        240,
+        0,
+        1192,
+        1000
+      ],
+      "bodyFont": "\"PingFang SC\", \"Microsoft YaHei\", \"Segoe UI\", system-ui, sans-serif",
+      "bodySize": "15px",
+      "mainBg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(23, 38, 46)",
+      "loading": false,
+      "modal": false,
+      "route": "wrongbook",
+      "errors": []
+    },
+    {
+      "hash": "#/browse?only=fav",
+      "h1": [
+        "我的收藏",
+        "🔍 统一筛选"
+      ],
+      "textLen": 473,
+      "excerpt": "我的收藏 共匹配 0 题 · 点击查看全部深度标注 🔍 统一筛选 关键词 模块 全部 判断推理 言语理解与表达 常识判断 资料分析 数量关系 政治理论 大类 全部 片段阅读 数学运算 人文常识 逻辑填空 逻辑判断 图形推理 类比推理 定义判断 增长 语句表达 比重 科技常识 法律常识 综合 新思想 平均数 时事政治 地理国情 其他 经济常识 倍数 科学推理 马克思主义 毛中特 基期计算（增长类） 地区 全部 上海 云南 内蒙古 北京 吉林 四川 国考 天津 宁夏 安徽 山东 山西 广东 广州市考 广西 政法干警 ",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "scroll": [
+        1440,
+        1000
+      ],
+      "appRect": [
+        240,
+        0,
+        1192,
+        1000
+      ],
+      "bodyFont": "\"PingFang SC\", \"Microsoft YaHei\", \"Segoe UI\", system-ui, sans-serif",
+      "bodySize": "15px",
+      "mainBg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(23, 38, 46)",
+      "loading": false,
+      "modal": false,
+      "route": "favorites",
+      "errors": []
+    },
+    {
+      "hash": "#/doubts",
+      "h1": [
+        "疑点复核"
+      ],
+      "textLen": 3670,
+      "excerpt": "疑点复核 共 1,577 题标注了「官方解析可能存在疑点」，逐条复核形成自己的判断 全部疑点 仅看待复核 判断推理/图形推理 四川 2025 待复核 位置规律—平移（多黑块分组循环平移） ❓ 疑点 疑点（官方解析可能有误，待人工复核） 官方解析中“3号、4号、5号黑块在右侧3×4在最左侧一列宫格中”一句文字残缺、表述不清，合理理解应为“在去掉最左侧一列后的右侧3×4宫格区域内顺时针平移”；此为解析文字问题，不影响规律成立及答案A的正确性。 查看完整题 ✓ 标记已复核 判断推理/图形推理 上海 2025 待复核 样式",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "scroll": [
+        1440,
+        6130
+      ],
+      "appRect": [
+        240,
+        0,
+        1192,
+        6130
+      ],
+      "bodyFont": "\"PingFang SC\", \"Microsoft YaHei\", \"Segoe UI\", system-ui, sans-serif",
+      "bodySize": "15px",
+      "mainBg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(23, 38, 46)",
+      "loading": false,
+      "modal": false,
+      "route": "doubts",
+      "errors": []
+    },
+    {
+      "hash": "#/stats",
+      "h1": [
+        "数据统计",
+        "每日目标",
+        "练习热力图（近半年）",
+        "各模块正确率",
+        "各大类正确率",
+        "薄弱考点（错误 / 遗忘最多）"
+      ],
+      "textLen": 184,
+      "excerpt": "数据统计 学习节奏 · 正确率 · 薄弱考点，一眼看清 0 🔥 连续打卡(天) 0 🏆 最长连续(天) 0 ✅ 今日已练 0 📕 错题总数 0/20 今日目标 每日目标 当前每天目标 20 题 更新目标 练习热力图（近半年） 少 多 各模块正确率 练习后这里会显示正确率 各大类正确率 暂无数据 薄弱考点（错误 / 遗忘最多） 还没有练过错题，暂无薄弱点",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "scroll": [
+        1440,
+        1048
+      ],
+      "appRect": [
+        240,
+        0,
+        1192,
+        1048
+      ],
+      "bodyFont": "\"PingFang SC\", \"Microsoft YaHei\", \"Segoe UI\", system-ui, sans-serif",
+      "bodySize": "15px",
+      "mainBg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(23, 38, 46)",
+      "loading": false,
+      "modal": false,
+      "route": "stats",
+      "errors": []
+    },
+    {
+      "hash": "#/settings",
+      "h1": [
+        "设置",
+        "外观",
+        "每日目标",
+        "📤 数据导出",
+        "👤 账号管理",
+        "关于"
+      ],
+      "textLen": 442,
+      "excerpt": "设置 外观与学习习惯 外观 主题 · 当前：清爽浅色（顶栏按钮也可快速循环） 清爽浅色 ✓ 深色夜读 国风书卷 活力刷题 跟随系统 字号 14 15 16 17 18 19 专注模式（隐藏侧栏，居中窄列） 已关闭 · 开启 每日目标 保存 今日 0/20 📤 数据导出 将错题本 / 笔记导出为 Markdown 文件，可粘贴到 Obsidian、Notion 等笔记软件。导出内容仅含当前账号数据。 📕 导出错题本 (.md) 📝 导出笔记 (.md) 👤 账号管理 当前账号：游客2383（用户名 游客238",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "scroll": [
+        1440,
+        1372
+      ],
+      "appRect": [
+        240,
+        0,
+        1192,
+        1372
+      ],
+      "bodyFont": "\"PingFang SC\", \"Microsoft YaHei\", \"Segoe UI\", system-ui, sans-serif",
+      "bodySize": "15px",
+      "mainBg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(23, 38, 46)",
+      "loading": false,
+      "modal": false,
+      "route": "settings",
+      "errors": []
+    }
+  ]
+}

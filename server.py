@@ -1162,6 +1162,7 @@ class Handler(BaseHTTPRequestHandler):
         routes = {
             "/api/grade": self.api_grade,
             "/api/answer": self.api_answer,
+            "/api/save_status": self.api_save_status,
             "/api/theme": self.api_theme,
             "/api/note": self.api_note,
             "/api/fav": self.api_fav,
@@ -1887,20 +1888,22 @@ class Handler(BaseHTTPRequestHandler):
         eqid = resolve_qid(qid_int)
         if not eqid:
             return self._send(404, {"error": "no such question"})
-        # 带 attempt_key → 校验 attempt 归属 + qid 一致 + 幂等
-        attempt = None
-        if akey:
-            if not _UUID_RE.match(akey):
-                return self._send(400, {"error": "invalid attempt_key"})
+        # 带 attempt_key → 校验 attempt 归属 + qid 一致 + 幂等。
+        # 查重、SRS 计算、attempt 标记必须在同一个临界区：两个并发重试若都在锁外
+        # 读到 graded=0，会先后重复应用间隔/错题本。RLock 允许按需初始化 SRS 时嵌套加锁。
+        if not _UUID_RE.match(akey):
+            return self._send(400, {"error": "invalid attempt_key"})
+        with _LOCK:
             attempt = q_one("SELECT * FROM attempts WHERE user_id=? AND attempt_key=?", (uid, akey))
             if not attempt:
                 return self._send(400, {"error": "attempt not found or not owned"})
             if attempt["qid"] != eqid:
                 return self._send(400, {"error": "attempt qid mismatch"})
             if attempt["graded"]:
-                # 已自评：直接返回既有 SRS 状态，不重复计算间隔（连点自评幂等）
+                # 已自评：直接返回既有 SRS 状态，不重复计算间隔（连点/并发重试幂等）
                 st0 = q_one("SELECT * FROM srs WHERE qid=? AND user_id=?", (eqid, uid))
-                return self._send(200, {"ok": True, "eqid": eqid, "duplicate": True,
+                return self._send(200, {"ok": True, "eqid": eqid, "duplicate": True, "graded": True,
+                                        "grade": attempt["grade"],
                                         "srs_applied": 0, "day_dup": 0, **(st0 or {})})
             # 用 attempt 首次锁定的 choice/timeout/服务端判分，忽略前端重传（防改选/伪造）
             choice = attempt["choice"] or None
@@ -1909,18 +1912,42 @@ class Handler(BaseHTTPRequestHandler):
             # 批3：srs_day 取 attempt 作答日期（UTC+8）；跨日补评仍归作答当日。
             # attempt.ts 由 now() 写入，本机时区即 UTC+8，前 10 位为 YYYY-MM-DD。
             srs_day = (attempt["ts"] or "")[:10] or srs_day_now()
-        st = q_one("SELECT * FROM srs WHERE qid=? AND user_id=?", (eqid, uid))
-        if not st:   # 按需生成：极端情况下（旧缓存页面、外部写入）也能正常评分
-            ensure_srs_rows(uid, [eqid])
             st = q_one("SELECT * FROM srs WHERE qid=? AND user_id=?", (eqid, uid))
-        with _LOCK:
+            if not st:   # 按需生成：极端情况下（旧缓存页面、外部写入）也能正常评分
+                ensure_srs_rows(uid, [eqid])
             new = self._apply_grade(eqid, grade, uid, timeout, choice, actual_correct, srs_day)
-            if attempt:
-                db().execute("UPDATE attempts SET graded=1, grade=? WHERE user_id=? AND attempt_key=?",
-                             (grade, uid, akey))
+            db().execute("UPDATE attempts SET graded=1, grade=? WHERE user_id=? AND attempt_key=?",
+                         (grade, uid, akey))
             db().commit()
-        return self._send(200, {"ok": True, "eqid": eqid,
+        return self._send(200, {"ok": True, "eqid": eqid, "graded": True, "grade": grade,
                                 "duplicate": False, **(new or {})})
+
+    def api_save_status(self, p):
+        """查询一次作答的最终落库状态，供前端在断网/超时后确认能否丢弃待同步记录。
+
+        只看当前用户自己的 attempt，不返回其他账号数据，也不修改任何学习记录。
+        graded=True 表示自评及 SRS 已在同一事务中提交；pending 仍保留在客户端待重试。
+        """
+        uid = need_uid(p.get("token"))
+        akey = (p.get("attempt_key") or "").strip()
+        if not _UUID_RE.match(akey):
+            return self._send(400, {"error": "invalid attempt_key"})
+        with _LOCK:
+            a = q_one("""SELECT attempt_key,qid,graded,grade,correct,ts FROM attempts
+                         WHERE user_id=? AND attempt_key=?""", (uid, akey))
+            if not a:
+                return self._send(200, {"ok": True, "attempt_key": akey,
+                                        "found": False, "graded": False})
+            if not a["graded"]:
+                return self._send(200, {"ok": True, "attempt_key": akey,
+                                        "found": True, "graded": False})
+            st = q_one("SELECT interval,due,status FROM srs WHERE user_id=? AND qid=?",
+                       (uid, a["qid"]))
+        return self._send(200, {"ok": True, "attempt_key": akey, "found": True,
+                                "graded": True, "grade": a["grade"], "correct": a["correct"],
+                                "interval": (st or {}).get("interval"),
+                                "due": (st or {}).get("due"),
+                                "status": (st or {}).get("status")})
 
     def api_note(self, p):
         eqid = resolve_qid(int(p.get("id", 0)))

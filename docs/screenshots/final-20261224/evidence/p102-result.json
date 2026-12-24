@@ -1,0 +1,300 @@
+{
+  "register": {
+    "u1": "u309417d9c147f9be",
+    "u2": "u9f07302ad6f4b143",
+    "distinct": true
+  },
+  "q1Start": {
+    "idx": 0,
+    "phase": "question",
+    "key": null,
+    "tally": {
+      "done": 0,
+      "right": 0,
+      "wrong": 0,
+      "pending": 0
+    },
+    "pendingKeys": [],
+    "outbox": [],
+    "syncHidden": true,
+    "syncText": "",
+    "gradeBtns": 0,
+    "act": "点击上方选项作答",
+    "answerLine": ""
+  },
+  "q1OfflineAnswer": {
+    "idx": 0,
+    "phase": "answer",
+    "key": "d6a1f062-8909-4eb7-b841-0efaee580bb4",
+    "tally": {
+      "done": 1,
+      "right": 0,
+      "wrong": 0,
+      "pending": 1
+    },
+    "pendingKeys": [
+      "d6a1f062-8909-4eb7-b841-0efaee580bb4"
+    ],
+    "outbox": [
+      {
+        "key": "d6a1f062-8909-4eb7-b841-0efaee580bb4",
+        "uid": "u309417d9c147f9be",
+        "qid": 8911,
+        "choice": "A",
+        "timeout": 0,
+        "answered": false,
+        "grade": null,
+        "correct": null,
+        "created": 1798080886770
+      }
+    ],
+    "syncHidden": false,
+    "syncText": "1条待同步 · 网络暂不可用，稍后会自动重试",
+    "gradeBtns": 4,
+    "act": "已记录你的选择：A。解析暂未加载，可先自评，联网后自动补交。\n忘记\nagain · 马上重来\n困难\nhard\n一般\ngood · 记住了\n熟悉\neasy · 轻松\n\n按你的真实记忆强度自评（键盘 1/2/3/4 亦可）。系统将据此计算下次复习间隔。",
+    "answerLine": "\n      已记录你的选择：A。解析暂未加载，可先自评，联网后自动补交。\n    ",
+    "savedSession": true
+  },
+  "q1OfflineGraded": {
+    "idx": 1,
+    "phase": "question",
+    "key": null,
+    "tally": {
+      "done": 1,
+      "right": 0,
+      "wrong": 0,
+      "pending": 1
+    },
+    "pendingKeys": [
+      "d6a1f062-8909-4eb7-b841-0efaee580bb4"
+    ],
+    "outbox": [
+      {
+        "key": "d6a1f062-8909-4eb7-b841-0efaee580bb4",
+        "uid": "u309417d9c147f9be",
+        "qid": 8911,
+        "choice": "A",
+        "timeout": 0,
+        "answered": false,
+        "grade": 3,
+        "correct": null,
+        "created": 1798080886770
+      }
+    ],
+    "syncHidden": false,
+    "syncText": "1条待同步 · 网络暂不可用，稍后会自动重试",
+    "gradeBtns": 0,
+    "act": "点击上方选项作答",
+    "answerLine": ""
+  },
+  "q1Synced": {
+    "idx": 1,
+    "phase": "question",
+    "key": null,
+    "tally": {
+      "done": 1,
+      "right": 0,
+      "wrong": 1,
+      "pending": 0
+    },
+    "pendingKeys": [],
+    "outbox": [],
+    "syncHidden": false,
+    "syncText": "✓ 已同步到账号",
+    "gradeBtns": 0,
+    "act": "点击上方选项作答",
+    "answerLine": ""
+  },
+  "q1Server": {
+    "ok": true,
+    "attempt_key": "d6a1f062-8909-4eb7-b841-0efaee580bb4",
+    "found": true,
+    "graded": true,
+    "grade": 3,
+    "correct": 0,
+    "interval": 0,
+    "due": "2026-12-24",
+    "status": "learning"
+  },
+  "q2OfflineAnswer": {
+    "idx": 1,
+    "phase": "answer",
+    "key": "83ef8180-c7cb-415e-b0c1-64debb4aa62f",
+    "tally": {
+      "done": 2,
+      "right": 0,
+      "wrong": 1,
+      "pending": 1
+    },
+    "pendingKeys": [
+      "83ef8180-c7cb-415e-b0c1-64debb4aa62f"
+    ],
+    "outbox": [
+      {
+        "key": "83ef8180-c7cb-415e-b0c1-64debb4aa62f",
+        "uid": "u309417d9c147f9be",
+        "qid": 5314,
+        "choice": "A",
+        "timeout": 0,
+        "answered": false,
+        "grade": null,
+        "correct": null,
+        "created": 1798080887721
+      }
+    ],
+    "syncHidden": false,
+    "syncText": "1条待同步 · 网络暂不可用，稍后会自动重试",
+    "gradeBtns": 4,
+    "act": "已记录你的选择：A。解析暂未加载，可先自评，联网后自动补交。\n忘记\nagain · 马上重来\n困难\nhard\n一般\ngood · 记住了\n熟悉\neasy · 轻松\n\n按你的真实记忆强度自评（键盘 1/2/3/4 亦可）。系统将据此计算下次复习间隔。",
+    "answerLine": "\n      已记录你的选择：A。解析暂未加载，可先自评，联网后自动补交。\n    "
+  },
+  "q2AfterReload": {
+    "idx": 1,
+    "phase": "answer",
+    "key": "83ef8180-c7cb-415e-b0c1-64debb4aa62f",
+    "tally": {
+      "done": 2,
+      "right": 1,
+      "wrong": 1,
+      "pending": 0
+    },
+    "pendingKeys": [],
+    "outbox": [
+      {
+        "key": "83ef8180-c7cb-415e-b0c1-64debb4aa62f",
+        "uid": "u309417d9c147f9be",
+        "qid": 5314,
+        "choice": "A",
+        "timeout": 0,
+        "answered": true,
+        "grade": null,
+        "correct": 1,
+        "created": 1798080887721
+      }
+    ],
+    "syncHidden": false,
+    "syncText": "✓ 已同步到账号",
+    "gradeBtns": 4,
+    "act": "已记录你的选择：A。解析暂未加载，可先自评，联网后自动补交。\n忘记\nagain · 马上重来\n困难\nhard\n一般\ngood · 记住了\n熟悉\neasy · 轻松\n\n按你的真实记忆强度自评（键盘 1/2/3/4 亦可）。系统将据此计算下次复习间隔。",
+    "answerLine": "\n      已记录你的选择：A。解析暂未加载，可先自评，联网后自动补交。\n    "
+  },
+  "q2ServerBeforeGrade": {
+    "ok": true,
+    "attempt_key": "83ef8180-c7cb-415e-b0c1-64debb4aa62f",
+    "found": true,
+    "graded": false
+  },
+  "q2AfterGrade": {
+    "idx": 2,
+    "phase": "question",
+    "key": null,
+    "tally": {
+      "done": 2,
+      "right": 1,
+      "wrong": 1,
+      "pending": 0
+    },
+    "pendingKeys": [],
+    "outbox": [],
+    "syncHidden": false,
+    "syncText": "✓ 已同步到账号",
+    "gradeBtns": 0,
+    "act": "点击上方选项作答",
+    "answerLine": ""
+  },
+  "q2ServerAfterGrade": {
+    "ok": true,
+    "attempt_key": "83ef8180-c7cb-415e-b0c1-64debb4aa62f",
+    "found": true,
+    "graded": true,
+    "grade": 4,
+    "correct": 1,
+    "interval": 1,
+    "due": "2026-12-25",
+    "status": "learning"
+  },
+  "q3QueuedUnderU1": {
+    "idx": 3,
+    "phase": "question",
+    "key": null,
+    "tally": {
+      "done": 3,
+      "right": 1,
+      "wrong": 2,
+      "pending": 0
+    },
+    "pendingKeys": [],
+    "outbox": [
+      {
+        "key": "17267466-8289-4f00-9356-e2f67650c7b0",
+        "uid": "u309417d9c147f9be",
+        "qid": 1099,
+        "choice": "A",
+        "timeout": 0,
+        "answered": false,
+        "grade": 5,
+        "correct": null,
+        "created": 1798080888339
+      }
+    ],
+    "syncHidden": false,
+    "syncText": "1条待同步 · 网络暂不可用，稍后会自动重试",
+    "gradeBtns": 0,
+    "act": "点击上方选项作答",
+    "answerLine": ""
+  },
+  "q3AfterSwitchToU2": {
+    "me": "u9f07302ad6f4b143",
+    "outbox": [
+      {
+        "key": "17267466-8289-4f00-9356-e2f67650c7b0",
+        "uid": "u309417d9c147f9be",
+        "qid": 1099,
+        "choice": "A",
+        "timeout": 0,
+        "answered": false,
+        "grade": 5,
+        "correct": null,
+        "created": 1798080888339
+      }
+    ],
+    "hidden": true,
+    "text": ""
+  },
+  "q3U2Server": {
+    "ok": true,
+    "attempt_key": "17267466-8289-4f00-9356-e2f67650c7b0",
+    "found": false,
+    "graded": false
+  },
+  "q3BackToU1": {
+    "idx": 3,
+    "phase": "question",
+    "key": null,
+    "tally": {
+      "done": 3,
+      "right": 1,
+      "wrong": 2,
+      "pending": 0
+    },
+    "pendingKeys": [],
+    "outbox": [],
+    "syncHidden": false,
+    "syncText": "✓ 已同步到账号",
+    "gradeBtns": 0,
+    "act": "点击上方选项作答",
+    "answerLine": ""
+  },
+  "q3U1Server": {
+    "ok": true,
+    "attempt_key": "17267466-8289-4f00-9356-e2f67650c7b0",
+    "found": true,
+    "graded": true,
+    "grade": 5,
+    "correct": 0,
+    "interval": 0,
+    "due": "2026-12-24",
+    "status": "learning"
+  },
+  "me": "u309417d9c147f9be"
+}
