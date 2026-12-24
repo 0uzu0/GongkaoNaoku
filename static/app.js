@@ -4,7 +4,7 @@
    旧版页面被浏览器 / CDN 边缘节点用 max-age=86400 强缓存，导致"改了代码但打开还是旧界面"。
    这里让脚本核对页面里的版本标记：不一致就一次性跳到带版本号的新地址，
    绕过浏览器与边缘节点的两层缓存。kg_healed 防止极端情况下死循环。 */
-const APP_VER = '20261224e';
+const APP_VER = '20261224g';
 let HEALING = false;
 (function selfHeal() {
   try {
@@ -816,6 +816,18 @@ async function viewDashboard() {
   })();
   const accAll = (acc && acc.module || []).reduce((a, r) => ({ c: a.c + (r.c || 0), w: a.w + (r.w || 0) }), { c: 0, w: 0 });
   const accPct = (accAll.c + accAll.w) ? Math.round(accAll.c / (accAll.c + accAll.w) * 100) : 0;
+  // 热力图右侧概览：让卡片不再只有左侧一小块格子、右侧大片空白。
+  const heatStat = (() => {
+    const days = (heat && heat.days || []);
+    let total = 0, act = 0, best = 0;
+    days.forEach(d => { total += (d.n || 0); if (d.n > 0) act++; if (d.n > best) best = d.n; });
+    return { total, act, best };
+  })();
+  const accByMod = {};
+  (acc && acc.module || []).forEach(a => {
+    const t = (a.c || 0) + (a.w || 0);
+    accByMod[a.k] = t ? Math.round(a.c / t * 100) : null;
+  });
   const dueMod = {}; s.due_by_module.forEach(d => dueMod[d.m] = d.n);
   const mastery = s.mastery; const mkeys = ['学习中', '初记', '短期', '长期', '稳固'];
   const maxM = Math.max(1, ...mkeys.map(k => mastery[k] || 0));
@@ -827,29 +839,49 @@ async function viewDashboard() {
     ${ring}
   </div>
   <div class="grid g4" style="margin-top:16px">
-    <div class="card kpi warn"><div class="n">${s.due_review}</div><div class="l">待复习</div></div>
-    <div class="card kpi num-brand"><div class="n">${s.new.toLocaleString()}</div><div class="l">未学新题</div></div>
-    <div class="card kpi ok"><div class="n">${s.studied_today}</div><div class="l">今日已练</div></div>
-    <div class="card kpi purple"><div class="n">${accPct}%</div><div class="l">正确率</div></div>
+    <div class="card kpi warn"><span class="kpi-ico" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span><div class="n">${s.due_review}</div><div class="l"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>待复习</div></div>
+    <div class="card kpi num-brand"><span class="kpi-ico" aria-hidden="true"><svg class="ic"><use href="#i-layers"/></svg></span><div class="n">${s.new.toLocaleString()}</div><div class="l"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>未学新题</div></div>
+    <div class="card kpi ok"><span class="kpi-ico" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><div class="n">${s.studied_today}</div><div class="l"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>今日已练</div></div>
+    <div class="card kpi purple"><span class="kpi-ico" aria-hidden="true"><svg class="ic"><use href="#i-target"/></svg></span><div class="n">${accPct}%</div><div class="l"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>正确率</div></div>
   </div>
   <div class="dash-actions" aria-label="常用入口">
-    <a href="#/wrongbook"><span>错题本</span><b>${s.wrong}</b></a>
-    <a href="#/favorites"><span>我的收藏</span><b>${s.fav}</b></a>
-    <a href="#/exam"><span>模拟考试</span><i aria-hidden="true">→</i></a>
-    <a href="#/stats"><span>数据统计</span><i aria-hidden="true">→</i></a>
+    <a href="#/wrongbook" style="--ai-c:var(--kpi-warn)"><span class="ai" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span><span class="at"><span class="an">错题本</span><span class="as">待复盘错题</span></span><b>${s.wrong}</b></a>
+    <a href="#/favorites" style="--ai-c:var(--kpi-purple)"><span class="ai" aria-hidden="true"><svg class="ic"><use href="#i-star"/></svg></span><span class="at"><span class="an">我的收藏</span><span class="as">已标记题目</span></span><b>${s.fav}</b></a>
+    <a href="#/exam" style="--ai-c:var(--kpi-brand)"><span class="ai" aria-hidden="true"><svg class="ic"><use href="#i-clipboard"/></svg></span><span class="at"><span class="an">模拟考试</span><span class="as">整卷限时</span></span><i aria-hidden="true">→</i></a>
+    <a href="#/stats" style="--ai-c:var(--kpi-ok)"><span class="ai" aria-hidden="true"><svg class="ic"><use href="#i-chart"/></svg></span><span class="at"><span class="an">数据统计</span><span class="as">进度与热力图</span></span><i aria-hidden="true">→</i></a>
   </div>
   <h2>学习热力图 · 近 15 周</h2>
-  <div class="card"><div class="heat-wrap"><div class="heat-grid" role="img" aria-label="近 15 周每日练习题数热力图">
-    ${heatCells || '<span class="sub">暂无学习记录，做题后这里会亮起来。</span>'}
-  </div></div><div class="heat-legend">少 <span class="heat-cell"></span><span class="heat-cell l1"></span><span class="heat-cell l2"></span><span class="heat-cell l3"></span><span class="heat-cell l4"></span>多<span class="heat-hint">每列一周，每格一天</span></div></div>
+  <div class="card heat-card">
+    <div class="heat-main">
+      <div class="heat-wrap"><div class="heat-grid" role="img" aria-label="近 15 周每日练习题数热力图">
+        ${heatCells || '<span class="sub">暂无学习记录，做题后这里会亮起来。</span>'}
+      </div></div>
+      <div class="heat-legend">少 <span class="heat-cell"></span><span class="heat-cell l1"></span><span class="heat-cell l2"></span><span class="heat-cell l3"></span><span class="heat-cell l4"></span>多<span class="heat-hint">每列一周，每格一天</span></div>
+    </div>
+    <div class="heat-side">
+      <div class="hs-item"><b>${heatStat.total.toLocaleString()}</b><span>近 15 周累计题量</span></div>
+      <div class="hs-item"><b>${heatStat.act}<small>/105 天</small></b><span>有学习记录的天数</span></div>
+      <div class="hs-item"><b>${heatStat.best}</b><span>单日最高题量</span></div>
+      <div class="hs-item"><b>${(streak && streak.current) || 0}<small> 天</small></b><span>当前连续打卡</span></div>
+    </div>
+  </div>
   <h2>各模块进度</h2>
   <div class="grid g2">
     ${s.by_module.map(m => {
       const pct = Math.round(m.learned / m.total * 100);
-      return `<div class="card"><div class="row" style="justify-content:space-between">
-        <b>${esc(m.m)}</b><span class="tag">已学 ${m.learned}/${m.total} (${pct}%)</span></div>
+      const ap = accByMod[m.m];
+      const due = dueMod[m.m] || 0;
+      return `<div class="card mod-card">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <b>${esc(m.m)}</b>
+          <span class="tag">已学 ${m.learned.toLocaleString()}/${m.total.toLocaleString()}</span>
+        </div>
         <div class="bar"><i style="width:${pct}%"></i></div>
-        <div class="sub" style="margin:8px 0 0">今日待复习：${dueMod[m.m] || 0}</div>
+        <div class="mod-meta">
+          <span class="mm"><i class="mm-dot" style="background:var(--brand)"></i>进度 <b>${pct}%</b></span>
+          <span class="mm"><i class="mm-dot" style="background:var(--warn)"></i>今日待复习 <b>${due}</b></span>
+          ${ap == null ? '' : `<span class="mm"><i class="mm-dot" style="background:var(--ok)"></i>正确率 <b>${ap}%</b></span>`}
+        </div>
         <div class="row" style="margin-top:12px">
           <a class="btn ghost" href="#/study?module=${encodeURIComponent(m.m)}">练习该模块</a></div>
       </div>`;
@@ -857,10 +889,10 @@ async function viewDashboard() {
   </div>
   <h2>掌握度分布（按复习间隔）</h2>
   <div class="card">
-    ${mkeys.map(k => `<div class="row" style="justify-content:space-between;margin:6px 0">
-      <span>${k}</span><span><b>${(mastery[k] || 0).toLocaleString()}</b>
-      <span style="display:inline-block;vertical-align:middle;width:180px;height:8px;background:var(--panel2);border-radius:9px;margin-left:10px">
-      <span style="display:block;height:100%;width:${(mastery[k] || 0) / maxM * 100}%;background:linear-gradient(90deg,var(--brand),var(--purple));border-radius:9px"></span></span></span>
+    ${mkeys.map(k => `<div class="acc-row">
+      <span class="name">${k}</span>
+      <span class="track"><i style="width:${(mastery[k] || 0) / maxM * 100}%"></i></span>
+      <span class="pct"><b>${(mastery[k] || 0).toLocaleString()}</b> 题</span>
     </div>`).join('')}
   </div>
   <div class="footer">SM-2 间隔重复 · 忘记/困难/一般/熟悉 四档自评 · 图片全程离线</div>`;
@@ -1607,9 +1639,9 @@ async function viewWrongbook() {
   app.innerHTML = `
   <h1>错题本</h1><p class="sub">答错的题会自动收集到这里。在两个不同自然日连续答对后，将自动移出待重练队列。</p>
   <div class="grid g3">
-    <div class="card kpi bad"><div class="n">${st.total}</div><div class="l">错题总数</div></div>
-    <div class="card kpi ok"><div class="n">${st.mastered}</div><div class="l">✓ 已掌握</div></div>
-    <div class="card kpi warn"><div class="n">${st.pending}</div><div class="l">待重练</div></div>
+    <div class="card kpi bad"><span class="kpi-ico" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span><div class="n">${st.total}</div><div class="l"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>错题总数</div></div>
+    <div class="card kpi ok"><span class="kpi-ico" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><div class="n">${st.mastered}</div><div class="l"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>已掌握</div></div>
+    <div class="card kpi warn"><span class="kpi-ico" aria-hidden="true"><svg class="ic"><use href="#i-refresh"/></svg></span><div class="n">${st.pending}</div><div class="l"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>待重练</div></div>
   </div>
   <div class="center" style="padding:26px">
     <div class="row">
@@ -2376,10 +2408,10 @@ async function viewStats() {
   app.innerHTML = `
   <h1>数据统计</h1><p class="sub">学习节奏 · 正确率 · 薄弱考点，一眼看清</p>
   <div class="grid g4">
-    <div class="card kpi ok"><div class="n">${sk.current}</div><div class="l">连续打卡（天）</div></div>
-    <div class="card kpi purple"><div class="n">${sk.best}</div><div class="l">最长连续（天）</div></div>
-    <div class="card kpi num-brand"><div class="n">${st.studied_today}</div><div class="l">今日已练</div></div>
-    <div class="card kpi warn"><div class="n">${st.wrong}</div><div class="l">错题总数</div></div>
+    <div class="card kpi ok"><span class="kpi-ico" aria-hidden="true"><svg class="ic"><use href="#i-bolt"/></svg></span><div class="n">${sk.current}</div><div class="l"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg>连续打卡（天）</div></div>
+    <div class="card kpi purple"><span class="kpi-ico" aria-hidden="true"><svg class="ic"><use href="#i-star"/></svg></span><div class="n">${sk.best}</div><div class="l"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>最长连续（天）</div></div>
+    <div class="card kpi num-brand"><span class="kpi-ico" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><div class="n">${st.studied_today}</div><div class="l"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>今日已练</div></div>
+    <div class="card kpi warn"><span class="kpi-ico" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span><div class="n">${st.wrong}</div><div class="l"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>错题总数</div></div>
   </div>
   <div class="card" style="margin-top:16px">
     <div class="ring-row">

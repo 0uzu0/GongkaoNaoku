@@ -4,7 +4,7 @@
 逐项验证批准清单的验收场景。测试账号用后即删，不污染真实用户。"""
 import requests, sqlite3, uuid, datetime, os, sys, json
 
-BASE = "http://127.0.0.1:3000"
+BASE = os.environ.get("KG_BASE", "http://127.0.0.1:3000")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, "users.db")
 CST = datetime.timezone(datetime.timedelta(hours=8))

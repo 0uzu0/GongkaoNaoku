@@ -25,6 +25,7 @@ venv/
 # ---------- 日志与运行时产物 ----------
 *.log
 *.out
+*.err
 keepalive.log
 keepalive.out
 server.log

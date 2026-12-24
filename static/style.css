@@ -357,6 +357,19 @@ input.invalid{border-color:var(--bad)!important;box-shadow:0 0 0 2px rgba(239,68
 .heat-cell.l1{background:var(--heat-1)}.heat-cell.l2{background:var(--heat-2)}
 .heat-cell.l3{background:var(--heat-3)}.heat-cell.l4{background:var(--heat-4)}
 .heat-legend{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin-top:10px}
+/* 热力图卡：左图右数据，避免大片空白 */
+.heat-card{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.heat-main{flex:1 1 420px;min-width:0}
+.heat-side{flex:0 0 232px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hs-item{background:var(--panel2);border-radius:12px;padding:12px 12px 10px}
+.hs-item b{display:block;font-size:20px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.hs-item b small{font-size:12px;font-weight:600;color:var(--muted);margin-left:2px}
+.hs-item span{display:block;font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.4}
+/* 模块卡指标行 */
+.mod-meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:9px;font-size:12.5px;color:var(--muted)}
+.mod-meta .mm{display:inline-flex;align-items:center;gap:6px}
+.mod-meta .mm b{color:var(--txt);font-variant-numeric:tabular-nums}
+.mm-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
 .ring-row{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
 .ring{--v:0;width:132px;height:132px;border-radius:50%;flex-shrink:0;
   background:conic-gradient(var(--brand) calc(var(--v)*1%), var(--panel2) 0);
@@ -652,7 +665,7 @@ html[data-theme="C"] .brand-mark{background:var(--pri);color:#fff8ec;border-radi
 .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
 #nav a.active{background:var(--brand);color:var(--on-pri);box-shadow:0 6px 16px -10px var(--brand)}
 .top-search-bar button{color:var(--on-pri)}
-html[data-sidebar-collapsed="1"] #nav a::before{content:attr(data-ico);font-size:11px;font-weight:700;line-height:1}
+/* 折叠态用真图标，不再退化成中文首字（data-ico 仅作无障碍/调试参考） */
 
 /* 自评：语义色只放在下边线，按钮主体和正文保持高对比。 */
 .grade .g-again,.grade .g-hard,.grade .g-good,.grade .g-easy,
@@ -684,8 +697,14 @@ html[data-theme="B"] .grade .g-good,html[data-theme="B"] .grade .g-easy{
 .dash-actions a:hover{border-color:var(--brand);background:var(--soft)}
 .dash-actions b{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
 .dash-actions i{font-style:normal;color:var(--muted)}
-#app .kpi .n{color:var(--txt)}
-html[data-theme="D"] .kpi .n{background:none;-webkit-text-fill-color:currentColor;font-weight:800;font-size:34px}
+/* KPI 数字恢复语义色：数字是 34px 粗体（属于大字号），对比度门槛 3:1，
+   各主题取值都 ≥3:1（A/D 浅底用加深色，B/C 深底或米底用现有语义色）。 */
+#app .kpi .n{color:var(--kpi-n,var(--txt))}
+#app .kpi.num-brand{--kpi-n:var(--kpi-brand)}
+#app .kpi.ok{--kpi-n:var(--kpi-ok)}
+#app .kpi.warn{--kpi-n:var(--kpi-warn)}
+#app .kpi.purple{--kpi-n:var(--kpi-purple)}
+#app .kpi.bad{--kpi-n:var(--kpi-bad)}
 .heat-wrap{padding-bottom:4px}
 .heat-hint{margin-left:auto;font-size:11px}
 
@@ -750,4 +769,114 @@ html[data-focus="1"] .sync-status{bottom:82px}
 @media(max-width:640px){
   .page-narrow{max-width:none}
   .stats-empty{padding:40px 18px}
+}
+
+/* ===== 视觉重做 v3：图标体系 + 语义色回归 =====
+   上一版把 emoji 导航和彩色 KPI 全部压平成单一品牌色，整站失去识别度。
+   本版用内联 SVG 图标（描边、currentColor、四主题同形）替代 emoji：
+   形状一致、无平台字体差异，且能按主题着色。 */
+.icon-sprite{position:absolute;width:0;height:0;overflow:hidden}
+.ic{width:1em;height:1em;display:inline-block;vertical-align:-.12em;flex:none;
+  fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* 侧栏导航图标 */
+#nav a .ni{width:19px;height:19px;display:inline-flex;align-items:center;justify-content:center;
+  color:var(--brand);transition:.15s;flex:none}
+#nav a .ni .ic{width:18px;height:18px}
+#nav a:hover .ni{color:var(--brand2);transform:scale(1.08)}
+#nav a.active .ni{color:var(--on-pri)}
+html[data-sidebar-collapsed="1"] #nav a .ni{width:20px;height:20px}
+html[data-sidebar-collapsed="1"] #nav a .ni .ic{width:19px;height:19px}
+
+/* 品牌标记：渐变底 + 白字，四主题统一 */
+.brand-mark{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+  box-shadow:0 4px 12px -6px var(--brand)}
+html[data-theme="B"] .brand-mark{color:#08131f}
+html[data-theme="C"] .brand-mark{background:var(--pri);color:#fff8ec;box-shadow:2px 2px 0 var(--chip)}
+
+/* 主题按钮图标 */
+.theme-btn{display:inline-flex;align-items:center;gap:6px}
+.theme-btn .ic{width:15px;height:15px}
+
+/* 移动端底部导航图标 */
+.mnav-ico{display:inline-flex;align-items:center;justify-content:center;color:var(--brand)}
+.mnav-ico .ic{width:21px;height:21px;stroke-width:1.9}
+.mnav-item.active .mnav-ico{color:var(--on-pri)}
+
+/* 更多面板链接图标 */
+.mnav-sheet-links a .ic{width:17px;height:17px;color:var(--brand);margin-right:8px}
+
+/* KPI 卡：右上角图标徽章 + 语义色数字 */
+#app .kpi{position:relative;overflow:hidden}
+#app .kpi .kpi-ico{position:absolute;right:12px;top:12px;width:30px;height:30px;border-radius:9px;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--soft);color:var(--kpi-n,var(--brand))}
+#app .kpi .kpi-ico .ic{width:17px;height:17px}
+#app .kpi .l{display:flex;align-items:center;gap:6px}
+#app .kpi .l .ic{width:14px;height:14px;color:var(--muted)}
+
+/* 常用入口：图标 + 名称 + 说明 + 数值 */
+.dash-actions a .ai{width:28px;height:28px;border-radius:9px;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;background:var(--soft);color:var(--ai-c,var(--brand))}
+.dash-actions a .ai .ic{width:16px;height:16px}
+.dash-actions a .at{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.dash-actions a .at .an{font-size:13.5px;font-weight:700;color:var(--txt)}
+.dash-actions a .at .as{font-size:11.5px;color:var(--muted)}
+.dash-actions a b{font-size:19px;font-weight:800;color:var(--ai-c,var(--brand));font-variant-numeric:tabular-nums}
+.dash-actions a:hover{border-color:var(--ai-c,var(--brand));background:var(--soft)}
+
+/* 各主题 KPI 语义色（数字为大字号，门槛 3:1；浅底取加深值） */
+:root, html[data-theme="B"], html[data-theme="dark"]{
+  --kpi-brand:#38bdf8; --kpi-ok:#34d399; --kpi-warn:#fbbf24; --kpi-purple:#a78bfa; --kpi-bad:#f87171;
+}
+html[data-theme="A"], html[data-theme="light"]{
+  --kpi-brand:#0e7c86; --kpi-ok:#0f7d4f; --kpi-warn:#9a5b09; --kpi-purple:#6d28d9; --kpi-bad:#b91c1c;
+}
+html[data-theme="C"]{
+  --kpi-brand:#a63d2f; --kpi-ok:#33663a; --kpi-warn:#7d4f0d; --kpi-purple:#5c3d6b; --kpi-bad:#9b2c2c;
+}
+html[data-theme="D"]{
+  --kpi-brand:#6d28d9; --kpi-ok:#047857; --kpi-warn:#b45309; --kpi-purple:#7c3aed; --kpi-bad:#be123c;
+}
+
+/* D 活力主题：KPI 数字回到大号加粗（40px/900），用实色而非渐变文字，
+   保证浅底上任何一端都满足对比度。 */
+html[data-theme="D"] .kpi .n{font-size:40px;font-weight:900;background:none;
+  -webkit-text-fill-color:currentColor;color:var(--kpi-n)}
+
+/* 继续学习卡：主题渐变底 + 左描边 */
+.resume-card{border-left:4px solid var(--brand);
+  background:linear-gradient(120deg,var(--soft),var(--card) 70%)}
+html[data-theme="D"] .resume-card{border:2px solid var(--pri);
+  background:linear-gradient(120deg,var(--soft),#e9e6ff 55%,#fff4e0)}
+
+/* 主按钮恢复品牌渐变 */
+.btn{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+html[data-theme="B"] .btn{color:#08131f}
+html[data-theme="C"] .btn{color:#fff8ec}
+.btn.ok{background:linear-gradient(135deg,#15803d,#22c55e);color:#fff}
+.btn.warn{background:linear-gradient(135deg,#b45309,#f59e0b);color:#fff}
+.btn.danger{background:linear-gradient(135deg,#b91c1c,#ef4444);color:#fff}
+.btn.ghost,.btn.guest{background:var(--card);color:var(--txt);border:1px solid var(--line)}
+.btn.resume{background:linear-gradient(135deg,#7c3aed,#c026d3);color:#fff}
+
+/* 侧栏激活项恢复品牌渐变条 */
+#nav a.active{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+html[data-theme="B"] #nav a.active{color:#08131f}
+html[data-theme="C"] #nav a.active{color:#fff8ec}
+#nav a.active .ni{color:#fff}
+html[data-theme="B"] #nav a.active .ni{color:#08131f}
+html[data-theme="C"] #nav a.active .ni{color:#fff8ec}
+
+/* 顶部搜索按钮 */
+.top-search-bar button{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+html[data-theme="B"] .top-search-bar button{color:#08131f}
+
+/* 进度条用品牌渐变 */
+.bar>i{background:linear-gradient(90deg,var(--brand),var(--brand2))}
+
+@media(max-width:640px){
+  .dash-actions a{padding:10px 11px;gap:8px}
+  .dash-actions a .ai{width:26px;height:26px}
+  .dash-actions a b{font-size:17px}
 }

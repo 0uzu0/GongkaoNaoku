@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>考公脑库 · 间隔重复学习系统</title>
-<meta name="kg-app-ver" content="20261224e">
+<meta name="kg-app-ver" content="20261224g">
 <script>
 /* 四主题防闪烁：加载 CSS 前先定 data-theme。兼容旧 kg_theme(dark/light/auto)。 */
 (function(){
@@ -22,9 +22,31 @@
   document.documentElement.setAttribute('data-theme',real);
 })();
 </script>
-<link rel="stylesheet" href="/static/style.css?v=20261224e">
+<link rel="stylesheet" href="/static/style.css?v=20261224g">
 </head>
 <body>
+<!-- 图标精灵：统一线性图标（currentColor 描边），四主题共用一套几何。
+     不用 emoji，避免各平台字形差异；也便于着色与统一尺寸。 -->
+<svg class="icon-sprite" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.6"/><rect x="14" y="3" width="7" height="5" rx="1.6"/><rect x="14" y="12" width="7" height="9" rx="1.6"/><rect x="3" y="16" width="7" height="5" rx="1.6"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1.2"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M9 12.5l2 2 4-4.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l8.5 4.5L12 12 3.5 7.5 12 3z"/><path d="M3.5 12.2L12 16.7l8.5-4.5"/><path d="M3.5 16.7L12 21.2l8.5-4.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.2A2.2 2.2 0 0 1 6.2 3H20v15H6.2A2.2 2.2 0 0 0 4 20.2z"/><path d="M4 20.2A2.2 2.2 0 0 1 6.2 18H20v3H6.2A2.2 2.2 0 0 1 4 20.2z"/><path d="M8.5 7.5h7"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.4l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.3"/><path d="M12 16.8h.01"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 21h18"/><rect x="5" y="11" width="3.6" height="7" rx="1.1"/><rect x="10.2" y="6.5" width="3.6" height="11.5" rx="1.1"/><rect x="15.4" y="13" width="3.6" height="5" rx="1.1"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.6M12 18.9v2.6M21.5 12h-2.6M5.1 12H2.5M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8M18.7 18.7l-1.8-1.8M7.1 7.1L5.3 5.3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.8V12l3.4 2.1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.6 2.6L16.2 9.4"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2.5L5 13.5h5.5L10 21.5 19 10.5h-5.5z"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M21.5 12h-2.2M4.7 12H2.5M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6M18.7 18.7l-1.6-1.6M6.9 6.9L5.3 5.3"/></symbol>
+</svg>
 <div id="layout">
   <aside id="sidebar">
     <div class="brand-row">
@@ -32,30 +54,30 @@
       <button id="sidebar-toggle" class="side-toggle" type="button" title="折叠/展开侧栏" aria-label="折叠或展开侧栏">◀</button>
       <div class="top-actions">
         <button id="user-name" class="user-chip" title="点击切换 / 新建账号">未登录</button>
-        <button id="theme-toggle" class="theme-btn" type="button" title="切换主题" aria-label="切换主题">主题</button>
+        <button id="theme-toggle" class="theme-btn" type="button" title="切换主题" aria-label="切换主题"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg><span>主题</span></button>
       </div>
     </div>
     <nav id="nav">
       <div class="nav-group" data-group="学习">
         <div class="nav-group-title">学习</div>
-        <a href="#/" data-ico="总览"><span class="nt">总览面板</span></a>
-        <a href="#/study" data-ico="练习"><span class="nt">开始练习</span></a>
-        <a href="#/review" data-ico="复习"><span class="nt">复习到期</span><span class="nav-badge" id="nav-review-badge" hidden>0</span></a>
+        <a href="#/" data-ico="总览"><span class="ni"><svg class="ic" aria-hidden="true"><use href="#i-dash"/></svg></span><span class="nt">总览面板</span></a>
+        <a href="#/study" data-ico="练习"><span class="ni"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><span class="nt">开始练习</span></a>
+        <a href="#/review" data-ico="复习"><span class="ni"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></span><span class="nt">复习到期</span><span class="nav-badge" id="nav-review-badge" hidden>0</span></a>
       </div>
       <div class="nav-group" data-group="题库">
         <div class="nav-group-title">题库</div>
-        <a href="#/exam" data-ico="考试"><span class="nt">模拟考试</span></a>
-        <a href="#/browse" data-ico="浏览"><span class="nt">真题浏览</span></a>
-        <a href="#/kadian" data-ico="考点"><span class="nt">考点导航</span></a>
-        <a href="#/materials" data-ico="材料"><span class="nt">材料组题</span></a>
+        <a href="#/exam" data-ico="考试"><span class="ni"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg></span><span class="nt">模拟考试</span></a>
+        <a href="#/browse" data-ico="浏览"><span class="ni"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></span><span class="nt">真题浏览</span></a>
+        <a href="#/kadian" data-ico="考点"><span class="ni"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></span><span class="nt">考点导航</span></a>
+        <a href="#/materials" data-ico="材料"><span class="ni"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></span><span class="nt">材料组题</span></a>
       </div>
       <div class="nav-group" data-group="我的">
         <div class="nav-group-title">我的</div>
-        <a href="#/wrongbook" data-ico="错题"><span class="nt">错题本</span></a>
-        <a href="#/favorites" data-ico="收藏"><span class="nt">我的收藏</span></a>
-        <a href="#/doubts" data-ico="疑点"><span class="nt">疑点复核</span></a>
-        <a href="#/stats" data-ico="统计"><span class="nt">数据统计</span></a>
-        <a href="#/settings" data-ico="设置"><span class="nt">设置</span></a>
+        <a href="#/wrongbook" data-ico="错题"><span class="ni"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><span class="nt">错题本</span></a>
+        <a href="#/favorites" data-ico="收藏"><span class="ni"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span><span class="nt">我的收藏</span></a>
+        <a href="#/doubts" data-ico="疑点"><span class="ni"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg></span><span class="nt">疑点复核</span></a>
+        <a href="#/stats" data-ico="统计"><span class="ni"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="nt">数据统计</span></a>
+        <a href="#/settings" data-ico="设置"><span class="ni"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></span><span class="nt">设置</span></a>
       </div>
     </nav>
     <div id="side-stats"></div>
@@ -73,11 +95,11 @@
 </div>
 <!-- 手机底部 5 栏导航（第 7 条）：做题页由 html[data-study="1"] 隐藏 -->
 <nav id="mobile-nav" class="mobile-nav" aria-label="手机底部导航">
-  <a class="mnav-item" href="#/" data-route="#/" aria-label="总览面板"><span>总览</span></a>
-  <a class="mnav-item" href="#/study" data-route="#/study" aria-label="开始练习"><span>练习</span></a>
-  <a class="mnav-item" href="#/review" data-route="#/review" aria-label="复习到期"><span>复习</span><span id="mnav-review-badge" class="mnav-badge" hidden>0</span></a>
-  <a class="mnav-item" href="#/wrongbook" data-route="#/wrongbook" aria-label="错题本"><span>错题</span></a>
-  <button class="mnav-item" id="mnav-more" type="button" aria-label="更多功能" aria-haspopup="dialog" aria-expanded="false"><span>更多</span></button>
+  <a class="mnav-item" href="#/" data-route="#/" aria-label="总览面板"><span class="mnav-ico"><svg class="ic" aria-hidden="true"><use href="#i-dash"/></svg></span><span>总览</span></a>
+  <a class="mnav-item" href="#/study" data-route="#/study" aria-label="开始练习"><span class="mnav-ico"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><span>练习</span></a>
+  <a class="mnav-item" href="#/review" data-route="#/review" aria-label="复习到期"><span class="mnav-ico"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></span><span>复习</span><span id="mnav-review-badge" class="mnav-badge" hidden>0</span></a>
+  <a class="mnav-item" href="#/wrongbook" data-route="#/wrongbook" aria-label="错题本"><span class="mnav-ico"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><span>错题</span></a>
+  <button class="mnav-item" id="mnav-more" type="button" aria-label="更多功能" aria-haspopup="dialog" aria-expanded="false"><span class="mnav-ico"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></span><span>更多</span></button>
 </nav>
 <div id="mnav-sheet" class="mnav-sheet" hidden>
   <div class="mnav-sheet-mask" data-close-mnav></div>
@@ -85,24 +107,24 @@
     <div class="mnav-sheet-head"><b>更多功能</b><button type="button" id="mnav-close" aria-label="关闭更多功能">关闭</button></div>
     <nav class="mnav-sheet-links" aria-label="更多导航">
       <div class="mnav-group"><div class="mnav-group-t">学习</div>
-        <a href="#/" data-route="#/">总览面板</a>
-        <a href="#/study" data-route="#/study">开始练习</a>
-        <a href="#/review" data-route="#/review">复习到期</a></div>
+        <a href="#/" data-route="#/"><svg class="ic" aria-hidden="true"><use href="#i-dash"/></svg>总览面板</a>
+        <a href="#/study" data-route="#/study"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>开始练习</a>
+        <a href="#/review" data-route="#/review"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>复习到期</a></div>
       <div class="mnav-group"><div class="mnav-group-t">题库</div>
-        <a href="#/exam" data-route="#/exam">模拟考试</a>
-        <a href="#/browse" data-route="#/browse">真题浏览</a>
-        <a href="#/kadian" data-route="#/kadian">考点导航</a>
-        <a href="#/materials" data-route="#/materials">材料组题</a></div>
+        <a href="#/exam" data-route="#/exam"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg>模拟考试</a>
+        <a href="#/browse" data-route="#/browse"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>真题浏览</a>
+        <a href="#/kadian" data-route="#/kadian"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>考点导航</a>
+        <a href="#/materials" data-route="#/materials"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>材料组题</a></div>
       <div class="mnav-group"><div class="mnav-group-t">我的</div>
-        <a href="#/wrongbook" data-route="#/wrongbook">错题本</a>
-        <a href="#/favorites" data-route="#/favorites">我的收藏</a>
-        <a href="#/doubts" data-route="#/doubts">疑点复核</a>
-        <a href="#/stats" data-route="#/stats">数据统计</a>
-        <a href="#/settings" data-route="#/settings">设置</a></div>
+        <a href="#/wrongbook" data-route="#/wrongbook"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>错题本</a>
+        <a href="#/favorites" data-route="#/favorites"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>我的收藏</a>
+        <a href="#/doubts" data-route="#/doubts"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg>疑点复核</a>
+        <a href="#/stats" data-route="#/stats"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>数据统计</a>
+        <a href="#/settings" data-route="#/settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg>设置</a></div>
     </nav>
   </div>
 </div>
-<script src="/static/app.js?v=20261224e"></script>
+<script src="/static/app.js?v=20261224g"></script>
 <script>
 /* 兜底自救：8 秒后主区域仍是"加载中…"（旧版本缓存 / 脚本异常导致），
    就给出一键强制加载最新版的入口，避免页面永远卡在加载状态。 */
@@ -117,7 +139,7 @@ setTimeout(function () {
       + '<div style="opacity:.6;font-size:12px;margin-top:10px">也可以按 Ctrl+Shift+R（Mac 为 Cmd+Shift+R）硬刷新</div>'
       + '</div>';
     document.getElementById('kg-rescue').onclick = function () {
-      location.replace('/index.html?v=20261224e&t=' + Date.now());
+      location.replace('/index.html?v=20261224g&t=' + Date.now());
     };
   } catch (e) { }
 }, 8000);

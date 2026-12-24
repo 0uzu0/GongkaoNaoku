@@ -1,0 +1,98 @@
+{
+  "A": {
+    "errors": [],
+    "http4xx": [],
+    "#/": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "#/wrongbook": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "#/stats": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "#/study": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    }
+  },
+  "B": {
+    "errors": [],
+    "http4xx": [],
+    "#/": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "#/wrongbook": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "#/stats": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "#/study": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    }
+  },
+  "C": {
+    "errors": [],
+    "http4xx": [],
+    "#/": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "#/wrongbook": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "#/stats": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "#/study": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    }
+  },
+  "D": {
+    "errors": [],
+    "http4xx": [],
+    "#/": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "#/wrongbook": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "#/stats": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "#/study": {
+      "overflow": false,
+      "sw": 1600,
+      "cw": 1600
+    }
+  }
+}

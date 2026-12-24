@@ -1,0 +1,58 @@
+{
+  "A": {
+    "sw": 390,
+    "cw": 390,
+    "overflow": false,
+    "bad": [],
+    "heatCard": true,
+    "heatSide": true,
+    "modCard": true,
+    "modMeta": 6,
+    "accRow": 5,
+    "hsp": true,
+    "mnav": true,
+    "errors": []
+  },
+  "B": {
+    "sw": 390,
+    "cw": 390,
+    "overflow": false,
+    "bad": [],
+    "heatCard": true,
+    "heatSide": true,
+    "modCard": true,
+    "modMeta": 6,
+    "accRow": 5,
+    "hsp": true,
+    "mnav": true,
+    "errors": []
+  },
+  "C": {
+    "sw": 390,
+    "cw": 390,
+    "overflow": false,
+    "bad": [],
+    "heatCard": true,
+    "heatSide": true,
+    "modCard": true,
+    "modMeta": 6,
+    "accRow": 5,
+    "hsp": true,
+    "mnav": true,
+    "errors": []
+  },
+  "D": {
+    "sw": 390,
+    "cw": 390,
+    "overflow": false,
+    "bad": [],
+    "heatCard": true,
+    "heatSide": true,
+    "modCard": true,
+    "modMeta": 6,
+    "accRow": 5,
+    "hsp": true,
+    "mnav": true,
+    "errors": []
+  }
+}
