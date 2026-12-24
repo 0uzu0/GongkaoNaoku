@@ -1,0 +1,37 @@
+name: kaogong-naoku
+
+services:
+  kaogong:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # 默认官方 Python 3.12；拉不动时可配加速地址，见 .env.example
+        PYTHON_IMAGE: "${PYTHON_IMAGE:-python:3.12-slim-bookworm}"
+    image: kaogong-naoku:nas
+    container_name: kaogong-naoku
+    restart: unless-stopped
+    ports:
+      # 只把容器内 8300 映射到宿主机。想限制来源网卡，在 .env 里改 KAOGONG_BIND。
+      - "${KAOGONG_BIND:-0.0.0.0}:${KAOGONG_HOST_PORT:-8300}:8300"
+    environment:
+      TZ: "Asia/Shanghai"
+      PORT: "8300"
+      KAOGONG_DATA_DIR: "/data"
+      KAOGONG_VAULT: "/app"
+      # 留空 = 不开放运营面板；需要时在 .env 设置至少 16 位口令后重建容器
+      OPS_TOKEN: "${OPS_TOKEN:-}"
+    volumes:
+      # 只有用户库需要持久化；题库、图片、代码均在只读镜像内
+      - kaogong_data:/data
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 15s
+
+volumes:
+  kaogong_data:
+    # 固定卷名，不随 Compose 项目名或目录改名而变；升级/重建容器仍指向同一份学习数据
+    name: kaogong-users-data

@@ -82,6 +82,7 @@
 - [运营面板（只读）](#运营面板只读)
 - [配置](#配置)
 - [常见问题](#常见问题)
+- [部署到 NAS（绿联 4800P）](#部署到-nas绿联-4800p)
 - [部署到 WorkBuddy 在线应用](#部署到-workbuddy-在线应用无需本机安装)
 - [部署到 Cloudflare Workers](#部署到-cloudflare-workers全球加速免运维)
 - [素材来源与致谢](#素材来源与致谢)
@@ -126,6 +127,7 @@ python3 server.py        # 启动
 
 > **Windows 用户**：直接双击 `启动考公系统.bat`，浏览器会自动打开。关掉那个黑色窗口即停止服务。
 > **Linux / macOS**：`bash start.sh`。
+> **想放到 NAS 上 24 小时常驻？** 见下方 [部署到 NAS（绿联 4800P）](#部署到-nas绿联-4800p)。
 
 首次打开会让你选择：**注册账号**（换设备也能接着学）或 **游客模式**（点一下直接用，不填任何信息）。
 
@@ -314,6 +316,10 @@ GongkaoNaoku/
 ├─ start.sh               Linux / macOS 启动脚本
 ├─ 启动考公系统.bat         Windows 一键启动
 ├─ 重新导入题库.bat         题库更新后增量导入
+├─ Dockerfile             NAS 容器镜像（自动合并分卷、非 root、只读应用层）
+├─ docker-compose.yml     NAS 单服务编排（用户库放命名卷，重建不丢进度）
+├─ .dockerignore / .env.example
+├─ deploy/backup-users.sh NAS 在线备份用户库
 └─ static/                 前端 SPA
    ├─ index.html
    ├─ app.js
@@ -321,7 +327,7 @@ GongkaoNaoku/
    └─ sw.js               缓存自愈 Service Worker
 ```
 
-运行期生成（**不入版本库**）：`users.db`（用户库：账号/做题记录/收藏/笔记，首次启动自动生成）、`kaogong.db.bak-*`（拆分迁移前的自动备份）、`__pycache__/`、`*.log`。
+运行期/本机生成（**不入版本库**）：`users.db`（用户库：账号/做题记录/收藏/笔记，首次启动自动生成；默认在程序目录，设置 `KAOGONG_DATA_DIR` 可外置，NAS 容器放在 `/data` 命名卷）、`kaogong.db`（由分卷合并生成，NAS 在镜像构建阶段生成）、`kaogong.db.bak-*`（拆分迁移前的自动备份）、`__pycache__/`、`*.log`、`.env`、`backups/`。
 
 ---
 
@@ -372,6 +378,7 @@ OPS_TOKEN="改成你自己的至少16位随机串" python3 server.py
 | :--- | :--- | :--- |
 | `PORT` / `KAOGONG_PORT` | `8300` | 服务监听端口 |
 | `KAOGONG_VAULT` | `../kaogongzhentizhengliu-main` | 原始题库 Vault 路径 |
+| `KAOGONG_DATA_DIR` | 程序所在目录 | 用户库 `users.db` 所在目录（启动时自动创建）；本地版默认不变，NAS 容器指向持久化卷 `/data` |
 | `KAOGONG_FRESH` | 未设置 | 设为 `1` 完全重建数据库（**清空学习进度**） |
 | `OPS_TOKEN` | 未设置 | 运营面板访问口令，**至少 16 位**才生效；不设则 `/ops` 整站 404 |
 | `OPS_HIDE_ANON` | `1` | 运营面板默认只统计正式账号；设 `0` 则把游客也算进来 |
@@ -397,6 +404,34 @@ OPS_TOKEN="改成你自己的至少16位随机串" python3 server.py
 
 **上游题库 58,890 题，为什么这里只有 27,506 题？**
 上游的 58,890 是「题目行数」——联考同一道题会以几十个省卷的名义重复收录（平均每题 2.32 套卷，最多一道被 778 套卷收录）；按题去重后上游只有 25,382 道不同的题，本项目覆盖其中 25,271 道（**99.56%**），另有 158 道上游没有的更早年真题。不是漏题，是把「卷 × 题」去重成了「题」，更适合刷题与复习。逐题核查数据见 [题量差异说明](#素材来源与致谢)。
+
+---
+
+## 部署到 NAS（绿联 4800P）
+
+面向 **绿联 DXP4800 Plus（UGOS Pro，x86_64）** 的常驻部署：在 NAS 上 `git clone`（或上传项目）后运行一条 `sudo docker compose up -d --build` 即可。不用在 NAS 上安装 Python、手工合并题库或另装数据库。
+
+- **应用与题库只读**：镜像构建时自动合并五个 `kaogong.db.part-*` 分卷，题库、配图和前端代码封装在只读镜像层；容器以非 root UID 10001 运行。
+- **学习数据独立持久化**：账号、错题、收藏、笔记和复习排程只写入命名卷 `kaogong-users-data` 的 `/data/users.db`；重启、重建容器、升级题库不会重置进度。
+- **运维有备份可恢复**：`sudo sh deploy/backup-users.sh` 在线导出一致性快照并做完整性检查；不要用 `docker compose down -v` 或删除该卷。
+- **默认只作局域网 HTTP**：公网或不可信网络访问需走 VPN，或用 HTTPS 反向代理；不要把 8300、SSH 或 Docker 管理口直接映射公网。
+
+最短路径（SSH 登录 NAS 后）：
+
+```bash
+cd /volume1/docker
+git clone https://gitee.com/jangviktor/GongkaoNaoku.git kaogong-naoku
+cd kaogong-naoku
+sudo docker compose up -d --build
+sudo docker compose ps                         # 等 STATUS 显示 healthy
+
+# 日常备份用户库
+sudo sh deploy/backup-users.sh
+```
+
+> 若远端仓库尚未包含本方案的新增文件，请先把改动提交推送，或直接把含 `Dockerfile` 的整个项目文件夹上传到 NAS；只克隆旧版本会缺少 `Dockerfile`。路径、端口、NAS 账号按实际替换。
+
+**完整方案**（架构与数据边界、前置检查、逐条部署命令、首次验收、在线备份与恢复、升级回退、HTTPS/VPN 安全边界、排障速查）见 [docs/NAS部署-绿联4800P.md](docs/NAS部署-绿联4800P.md)。
 
 ---
 

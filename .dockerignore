@@ -1,0 +1,25 @@
+# 版本控制、本机配置、本机 Python 缓存
+.git
+.gitignore
+.dockerignore
+.env
+.env.*
+**/__pycache__
+**/*.py[cod]
+
+# 本机运行期数据：绝不进镜像
+# 注意：只忽略合并产物 /kaogong.db，分卷 kaogong.db.part-* 必须保留给构建阶段
+/kaogong.db
+/kaogong.db.bak*
+/kaogong.db-journal
+/kaogong-integrity.json
+/users.db
+/users.db-*
+/backups
+
+# 镜像运行不需要的开发资料（显著缩小构建上下文）
+/docs
+/review
+/cloudflare
+*.md
+*.bat

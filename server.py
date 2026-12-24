@@ -17,7 +17,11 @@ MAX_USERS = 3
 
 VAULT_ROOT = os.environ.get("KAOGONG_VAULT") or os.path.abspath(os.path.join(HERE, "..", "kaogongzhentizhengliu-main"))
 DB_PATH = os.path.join(HERE, "kaogong.db")          # 题库（只读，ATTACH 为 qdb）
-USERS_DB_PATH = os.path.join(HERE, "users.db")      # 用户库（主连接：账号/学习记录，首次启动自动生成）
+# 用户库（主连接：账号/学习记录，首次启动自动生成）。
+# 默认放回程序目录（与本地版一致）；容器部署时用 KAOGONG_DATA_DIR 指向持久化卷。
+DATA_DIR = os.path.abspath(os.environ.get("KAOGONG_DATA_DIR") or HERE)
+os.makedirs(DATA_DIR, exist_ok=True)
+USERS_DB_PATH = os.path.join(DATA_DIR, "users.db")
 # 图片优先读本目录内的自包含副本（WebP），没有再回退到原题库
 _LOCAL_IMG = os.path.join(HERE, "90-图片")
 IMG_ROOT = _LOCAL_IMG if os.path.isdir(_LOCAL_IMG) else os.path.join(VAULT_ROOT, "90-图片")
